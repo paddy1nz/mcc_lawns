@@ -12,6 +12,7 @@
     --card: #fffdf6;
     --card-ink: #1f2a20;
     --accent: #d9b44a;
+    --panel-w: 440px; /* edit panel width; changed by dragging its left edge */
 
     --c-blue: #1f5fbf;  --c-red: #c42b2b;   --c-black: #1b1b1b; --c-yellow: #e8c51f;
     --c-green: #2e8b3a; --c-pink: #f29bc1;  --c-brown: #7a4a25; --c-white: #ffffff;
@@ -24,7 +25,12 @@
     font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
     display: flex; flex-direction: column;
     overflow: hidden;
+    transition: padding-right .25s ease;
   }
+  /* while the edit panel is open, the page makes room for it so the whole map stays visible */
+  body.panel-open { padding-right: min(var(--panel-w), 92vw); }
+  body.resizing, body.resizing .editor { transition: none; }
+  body.resizing { cursor: ew-resize; user-select: none; }
 
   /* ---------- Header ---------- */
   header {
@@ -34,7 +40,7 @@
   }
   header h1 { margin: 0; font-size: clamp(20px, 3.2vw, 56px); font-weight: 700; letter-spacing: .02em; }
   header .event { color: var(--accent); font-size: clamp(14px, 1.8vw, 32px); font-weight: 600; }
-  header .clock { font-size: clamp(18px, 2.6vw, 46px); font-variant-numeric: tabular-nums; color: var(--muted); }
+  header .clock { white-space: nowrap; font-size: clamp(18px, 2.6vw, 46px); font-variant-numeric: tabular-nums; color: var(--muted); }
 
   /* ---------- Map stage ---------- */
   main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0.5vh 1.5vw 1.5vh; min-height: 0; }
@@ -118,6 +124,7 @@
     transition: opacity .4s;
   }
   body.idle-cursor .toolbar { opacity: 0; pointer-events: none; }
+  body.panel-open .toolbar { display: none; }
   body.idle-cursor { cursor: none; }
   button {
     font: inherit; font-size: 14px; font-weight: 600;
@@ -128,7 +135,7 @@
   button.danger { background: #5a2f2f; border-color: #7a4646; color: #fff; }
 
   .editor {
-    position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw);
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--panel-w), 92vw);
     background: #f7f4ea; color: #1f2a20;
     box-shadow: -8px 0 30px rgba(0,0,0,.4);
     transform: translateX(105%); transition: transform .25s ease;
@@ -136,6 +143,15 @@
     z-index: 10;
   }
   .editor.open { transform: none; }
+  .resizer {
+    position: absolute; left: -5px; top: 0; bottom: 0; width: 10px;
+    cursor: ew-resize; z-index: 2; touch-action: none;
+  }
+  .resizer::after {
+    content: ''; position: absolute; left: 4px; top: 50%; width: 2px; height: 48px; margin-top: -24px;
+    background: #8fa88c; border-radius: 2px; opacity: .6;
+  }
+  .resizer:hover::after, body.resizing .resizer::after { background: var(--accent); opacity: 1; height: 100%; top: 0; margin-top: 0; }
   .editor .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #2f4431; color: var(--ink); }
   .editor .head h2 { margin: 0; font-size: 18px; }
   .editor .body { overflow-y: auto; padding: 12px 18px 24px; }
@@ -264,6 +280,7 @@
 </div>
 
 <aside class="editor" id="editor" aria-label="Edit games">
+  <div class="resizer" id="resizer" title="Drag to resize"></div>
   <div class="head">
     <h2>Lawn board</h2>
     <button id="btnClose">Close</button>
@@ -288,6 +305,16 @@
     <p class="hint">Changes appear instantly and are saved in this browser. Other tabs of this page on the same computer update automatically.</p>
     <div id="lawnForms"></div>
     <button class="danger" id="btnClearAll">Clear all lawns</button>
+
+    <fieldset class="lawnset" style="margin-top:18px">
+      <legend>Backup</legend>
+      <p class="hint" style="margin-top:0">Saves everything – games, lawn status, event name, ball-colour setting and player list – to a file you can load back later or on another computer.</p>
+      <div class="filebtns">
+        <button class="mini" id="btnBackup" type="button">Save backup…</button>
+        <button class="mini" id="btnRestore" type="button">Restore from backup…</button>
+        <input type="file" id="fileRestore" accept=".json,application/json" hidden>
+      </div>
+    </fieldset>
   </div>
 </aside>
 
@@ -456,7 +483,8 @@ function fitAll() {
   }
 }
 let fitTimer;
-window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 100); });
+// re-fit whenever the map changes size (window resize, edit panel opening/closing or being dragged)
+new ResizeObserver(() => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 60); }).observe(document.getElementById('stage'));
 
 // ----- Player list -----
 const parsePlayers = text => [...new Set(text.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
@@ -551,8 +579,62 @@ document.getElementById('btnClearAll').addEventListener('click', () => {
   const ev = state.event, pl = state.players; state = blank(); state.event = ev; state.players = pl; save(); render(); buildEditor();
 });
 
+// ----- Backup / restore -----
+document.getElementById('btnBackup').onclick = () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+  const blob = new Blob([JSON.stringify({ app: 'mcc-lawn-board', saved: d.toISOString(), ...state }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lawn-board-backup_${stamp}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.getElementById('btnRestore').onclick = () => document.getElementById('fileRestore').click();
+document.getElementById('fileRestore').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { data = null; }
+  if (!data || typeof data !== 'object' || !data.lawns) { alert('That file is not a lawn board backup.'); return; }
+  const when = data.saved ? ` (saved ${new Date(data.saved).toLocaleString()})` : '';
+  if (!confirm(`Replace the current board with this backup${when}?`)) return;
+  // store it, then read it back through load() so it gets the same checks/defaults as normal
+  const { app, saved, ...rest } = data;
+  localStorage.setItem(STORE_KEY, JSON.stringify(rest));
+  state = load(); save(); render(); buildEditor();
+});
+
 const editor = document.getElementById('editor');
-const toggleEditor = (open = !editor.classList.contains('open')) => editor.classList.toggle('open', open);
+const toggleEditor = (open = !editor.classList.contains('open')) => {
+  editor.classList.toggle('open', open);
+  document.body.classList.toggle('panel-open', open);
+};
+
+// Drag the panel's left edge to resize it; the width is remembered in this browser.
+const PANEL_KEY = 'mcc-lawn-board-panel-w';
+const setPanelW = w => {
+  w = Math.round(Math.max(300, Math.min(w, window.innerWidth * 0.7)));
+  document.documentElement.style.setProperty('--panel-w', w + 'px');
+  return w;
+};
+if (localStorage.getItem(PANEL_KEY)) setPanelW(+localStorage.getItem(PANEL_KEY));
+const resizer = document.getElementById('resizer');
+resizer.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  resizer.setPointerCapture(e.pointerId);
+  document.body.classList.add('resizing');
+  const move = ev => setPanelW(window.innerWidth - ev.clientX);
+  const up = ev => {
+    localStorage.setItem(PANEL_KEY, setPanelW(window.innerWidth - ev.clientX));
+    document.body.classList.remove('resizing');
+    resizer.removeEventListener('pointermove', move);
+    resizer.removeEventListener('pointerup', up);
+  };
+  resizer.addEventListener('pointermove', move);
+  resizer.addEventListener('pointerup', up);
+});
+resizer.addEventListener('dblclick', () => { localStorage.removeItem(PANEL_KEY); setPanelW(440); });
 document.getElementById('btnEdit').onclick = () => toggleEditor();
 document.getElementById('btnClose').onclick = () => toggleEditor(false);
 document.getElementById('btnFull').onclick = () =>
