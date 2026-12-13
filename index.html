@@ -148,10 +148,12 @@
   .editor label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5b6657; margin: 6px 0 2px; }
   .editor label .ball { width: 12px; height: 12px; border-width: 1px; box-shadow: none; }
   .editor label .ball + .ball { margin-left: -4px; }
-  .editor input, .editor select {
+  .editor input, .editor select, .editor textarea {
     width: 100%; font: inherit; font-size: 15px; padding: 7px 9px;
     border: 1px solid #cfc8b4; border-radius: 6px; background: #fffdf8;
   }
+  .editor textarea { min-height: 110px; resize: vertical; font-size: 14px; }
+  .editor .filebtns { display: flex; gap: 8px; margin-top: 6px; }
   .editor .row { display: flex; gap: 8px; align-items: end; }
   .editor .mini { font-size: 12px; padding: 4px 9px; background: #e9e3d2; color: #3b3b32; border-color: #cfc8b4; }
   .editor .mini:hover { background: #ddd5bf; }
@@ -275,6 +277,14 @@
     <p class="hint" id="allocHint"></p>
     <label for="inEvent">Tournament / event name (shown under club name)</label>
     <input id="inEvent" placeholder="e.g. Waikato Open – Day 2">
+    <label for="inPlayers">Player list (one name per line – optional)</label>
+    <textarea id="inPlayers" placeholder="Paste names here, or load a .txt file. Leave empty to type names freely."></textarea>
+    <div class="filebtns">
+      <button class="mini" id="btnLoadPlayers" type="button">Load from file…</button>
+      <button class="mini" id="btnClearPlayers" type="button">Clear list</button>
+      <input type="file" id="filePlayers" accept=".txt,.csv,text/plain" hidden>
+    </div>
+    <p class="hint" id="playersHint"></p>
     <p class="hint">Changes appear instantly and are saved in this browser. Other tabs of this page on the same computer update automatically.</p>
     <div id="lawnForms"></div>
     <button class="danger" id="btnClearAll">Clear all lawns</button>
@@ -308,7 +318,7 @@ const GAME_SETS = [
 // ----- State -----
 const blankGame = () => ({ a: '', b: '', note: '' });
 const blankLawn = () => ({ status: 'open', games: [blankGame(), blankGame()] });
-const blank = () => ({ event: '', allocated: true, lawns: Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()])) });
+const blank = () => ({ event: '', allocated: true, players: [], lawns: Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()])) });
 let state = load();
 
 function load() {
@@ -318,6 +328,7 @@ function load() {
     if (!s || !s.lawns) return b;
     b.event = s.event || '';
     b.allocated = s.allocated !== false;
+    if (Array.isArray(s.players)) b.players = s.players.filter(p => typeof p === 'string');
     for (const l of LAWNS) {
       const v = s.lawns[l.id];
       if (!v) continue;
@@ -447,6 +458,19 @@ function fitAll() {
 let fitTimer;
 window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 100); });
 
+// ----- Player list -----
+const parsePlayers = text => [...new Set(text.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
+
+// Free-text box if no player list, otherwise a drop-down.
+// A name already entered that isn't in the list is kept as an extra option, so nothing is lost.
+function nameField(k, value) {
+  if (!state.players.length) return `<input data-k="${k}" value="${esc(value)}">`;
+  const opts = !value || state.players.includes(value) ? state.players : [value, ...state.players];
+  return `<select data-k="${k}"><option value="">— choose player —</option>` +
+    opts.map(p => `<option value="${esc(p)}"${p === value ? ' selected' : ''}>${esc(p)}</option>`).join('') +
+    `</select>`;
+}
+
 // ----- Editor -----
 function buildEditor() {
   const wrap = document.getElementById('lawnForms');
@@ -467,8 +491,8 @@ function buildEditor() {
           <h3><span>Game ${k + 1} · ${set.label} ${state.allocated ? '' : balls(set.all)}</span>
             <span><button class="mini" data-swap title="Swap sides">⇅ Swap</button>
                   <button class="mini" data-clear>Clear</button></span></h3>
-          <label>${state.allocated ? `${balls(set.sides[0])} ${set.sides[0].join(' & ')}` : 'Player / side 1'}</label><input data-k="a" value="${esc(lawn.games[k].a)}">
-          <label>${state.allocated ? `${balls(set.sides[1])} ${set.sides[1].join(' & ')}` : 'Player / side 2'}</label><input data-k="b" value="${esc(lawn.games[k].b)}">
+          <label>${state.allocated ? `${balls(set.sides[0])} ${set.sides[0].join(' & ')}` : 'Player / side 1'}</label>${nameField('a', lawn.games[k].a)}
+          <label>${state.allocated ? `${balls(set.sides[1])} ${set.sides[1].join(' & ')}` : 'Player / side 2'}</label>${nameField('b', lawn.games[k].b)}
           <label>Note (round, block, time…)</label><input data-k="note" value="${esc(lawn.games[k].note)}">
         </div>`).join('')}`;
     fs.querySelector('[data-status]').value = lawn.status;
@@ -498,14 +522,33 @@ function buildEditor() {
     ? 'Each player is shown with their own two balls (e.g. blue & black v red & yellow).'
     : 'Players are only told primary or secondary; who plays which colours is decided on the lawn.';
   editor.classList.toggle('unalloc', !state.allocated);
+  if (document.activeElement !== inPlayers) inPlayers.value = state.players.join('\n');
+  document.getElementById('playersHint').textContent = state.players.length
+    ? `${state.players.length} players loaded – name boxes are drop-down lists.`
+    : 'No list loaded – name boxes are free text.';
 }
 document.getElementById('allocSeg').addEventListener('change', e => {
   state.allocated = e.target.value === '1'; save(); render(); buildEditor();
 });
 document.getElementById('inEvent').addEventListener('input', e => { state.event = e.target.value; save(); render(); });
+
+const inPlayers = document.getElementById('inPlayers');
+function setPlayers(list) { state.players = list; save(); buildEditor(); }
+inPlayers.addEventListener('input', () => setPlayers(parsePlayers(inPlayers.value)));
+document.getElementById('btnLoadPlayers').onclick = () => document.getElementById('filePlayers').click();
+document.getElementById('filePlayers').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  setPlayers(parsePlayers(await f.text()));
+  e.target.value = '';
+});
+document.getElementById('btnClearPlayers').onclick = () => {
+  if (state.players.length && !confirm('Remove the player list and go back to typing names?')) return;
+  setPlayers([]);
+};
+
 document.getElementById('btnClearAll').addEventListener('click', () => {
   if (!confirm('Clear all games from every lawn?')) return;
-  const ev = state.event; state = blank(); state.event = ev; save(); render(); buildEditor();
+  const ev = state.event, pl = state.players; state = blank(); state.event = ev; state.players = pl; save(); render(); buildEditor();
 });
 
 const editor = document.getElementById('editor');
@@ -515,7 +558,7 @@ document.getElementById('btnClose').onclick = () => toggleEditor(false);
 document.getElementById('btnFull').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input, select')) { if (e.key === 'Escape') toggleEditor(false); return; }
+  if (e.target.matches('input, select, textarea')) { if (e.key === 'Escape') toggleEditor(false); return; }
   if (e.key === 'e' || e.key === 'E') toggleEditor();
   if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
   if (e.key === 'Escape') toggleEditor(false);
