@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morrinsville Croquet Club – Lawn Board</title>
+<style>
+  :root {
+    --bg: #1d2a1f;
+    --ink: #f4f1e8;
+    --muted: #a9b8a6;
+    --card: #fffdf6;
+    --card-ink: #1f2a20;
+    --accent: #d9b44a;
+
+    --c-blue: #1f5fbf;  --c-red: #c42b2b;   --c-black: #1b1b1b; --c-yellow: #e8c51f;
+    --c-green: #2e8b3a; --c-pink: #f29bc1;  --c-brown: #7a4a25; --c-white: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 1.2vh 2.5vw 0.6vh;
+    gap: 2vw;
+  }
+  header h1 { margin: 0; font-size: clamp(20px, 3.2vw, 56px); font-weight: 700; letter-spacing: .02em; }
+  header .event { color: var(--accent); font-size: clamp(14px, 1.8vw, 32px); font-weight: 600; }
+  header .clock { font-size: clamp(18px, 2.6vw, 46px); font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  /* ---------- Map stage ---------- */
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0.5vh 1.5vw 1.5vh; min-height: 0; }
+  .stage {
+    position: relative;
+    aspect-ratio: 1632 / 657;
+    width: min(100%, calc((100vh - 12vh) * 1632 / 657));
+    container-type: inline-size;
+    border-radius: 1.2cqw;
+    overflow: hidden;
+    box-shadow: 0 1.5cqw 4cqw rgba(0,0,0,.45);
+  }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---------- Lawn overlays ---------- */
+  /* --s is a per-lawn scale, shrunk by script if the content would overflow the lawn */
+  .lawn {
+    --s: 1;
+    position: absolute;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+    padding: 1.1cqw;
+  }
+  .lawn .inner {
+    display: flex; flex-direction: column; align-items: center;
+    gap: calc(.8cqw * var(--s));
+    width: 100%;
+  }
+  .badge {
+    width: calc(5.4cqw * var(--s)); height: calc(5.4cqw * var(--s)); border-radius: 50%;
+    flex: none;
+    background: var(--card); color: var(--card-ink);
+    display: grid; place-items: center;
+    font-weight: 800; font-size: calc(3.6cqw * var(--s)); line-height: 1;
+    box-shadow: 0 .3cqw .8cqw rgba(0,0,0,.35);
+    border: .35cqw solid #2f5a2a;
+  }
+  .lawn.idle .badge { width: 9cqw; height: 9cqw; font-size: 6cqw; }
+
+  .games { display: flex; flex-direction: column; gap: calc(.8cqw * var(--s)); width: 100%; align-items: stretch; }
+  /* landscape lawn: number on the left, games stacked to its right */
+  .lawn.landscape:not(.idle) .inner { flex-direction: row; align-items: center; gap: calc(1.2cqw * var(--s)); }
+  .lawn.landscape .games { flex: 1; min-width: 0; }
+
+  .game {
+    background: var(--card); color: var(--card-ink);
+    border-radius: calc(.8cqw * var(--s));
+    padding: calc(.6cqw * var(--s)) calc(.9cqw * var(--s));
+    box-shadow: 0 .3cqw 1cqw rgba(0,0,0,.35);
+    border-left: calc(.55cqw * var(--s)) solid #6e7d6a;
+  }
+  .game.primary   { border-left-color: var(--c-blue); }
+  .game.secondary { border-left-color: var(--c-green); }
+  .side { display: flex; align-items: center; gap: calc(.6cqw * var(--s)); }
+  .side + .side { margin-top: calc(.25cqw * var(--s)); padding-top: calc(.25cqw * var(--s)); border-top: .1cqw solid #e6e0cf; }
+  .balls { display: flex; flex: none; }
+  .ball {
+    width: calc(1.25cqw * var(--s)); height: calc(1.25cqw * var(--s)); border-radius: 50%;
+    border: .1cqw solid rgba(0,0,0,.45);
+    box-shadow: inset -.15cqw -.15cqw .25cqw rgba(0,0,0,.25);
+  }
+  .ball + .ball { margin-left: calc(-.3cqw * var(--s)); }
+  .gbody { display: flex; align-items: center; gap: calc(.7cqw * var(--s)); }
+  .names { flex: 1; min-width: 0; }
+  /* unallocated: all four balls in a column spanning both players */
+  .ballcol { display: flex; flex-direction: column; flex: none; }
+  .ballcol .ball { width: calc(1.05cqw * var(--s)); height: calc(1.05cqw * var(--s)); }
+  .ballcol .ball + .ball { margin-top: calc(.08cqw * var(--s)); margin-left: 0; }
+  .name { font-size: calc(1.75cqw * var(--s)); font-weight: 700; line-height: 1.15; min-width: 0; overflow: hidden; }
+  .note { margin-top: calc(.35cqw * var(--s)); font-size: calc(1.1cqw * var(--s)); color: #6b5a1e; font-weight: 600; text-align: center; }
+
+  .status {
+    font-size: 1.5cqw; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #fff; background: rgba(140,30,30,.8); padding: .3cqw 1cqw; border-radius: 99px;
+  }
+  .lawn.closed .badge { background: #d9d4c7; color: #6e6a60; border-color: #8a8577; }
+
+  /* ---------- Controls ---------- */
+  .toolbar {
+    position: fixed; right: 1.2vw; bottom: 1.2vh; display: flex; gap: 8px;
+    transition: opacity .4s;
+  }
+  body.idle-cursor .toolbar { opacity: 0; pointer-events: none; }
+  body.idle-cursor { cursor: none; }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600;
+    background: #2f4431; color: var(--ink); border: 1px solid #4b6a4d;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  }
+  button:hover { background: #3c5a3f; }
+  button.danger { background: #5a2f2f; border-color: #7a4646; color: #fff; }
+
+  .editor {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw);
+    background: #f7f4ea; color: #1f2a20;
+    box-shadow: -8px 0 30px rgba(0,0,0,.4);
+    transform: translateX(105%); transition: transform .25s ease;
+    display: flex; flex-direction: column;
+    z-index: 10;
+  }
+  .editor.open { transform: none; }
+  .editor .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #2f4431; color: var(--ink); }
+  .editor .head h2 { margin: 0; font-size: 18px; }
+  .editor .body { overflow-y: auto; padding: 12px 18px 24px; }
+  .editor fieldset.lawnset { border: 1px solid #d8d1bd; border-radius: 10px; margin: 0 0 14px; padding: 10px 12px 12px; background: #fff; }
+  .editor legend { font-weight: 800; padding: 0 6px; font-size: 16px; }
+  .editor .gameset { border-left: 4px solid; padding: 4px 0 6px 10px; margin: 10px 0; }
+  .editor .gameset.primary { border-color: var(--c-blue); }
+  .editor .gameset.secondary { border-color: var(--c-green); }
+  .editor .gameset h3 { margin: 0 0 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .editor label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5b6657; margin: 6px 0 2px; }
+  .editor label .ball { width: 12px; height: 12px; border-width: 1px; box-shadow: none; }
+  .editor label .ball + .ball { margin-left: -4px; }
+  .editor input, .editor select {
+    width: 100%; font: inherit; font-size: 15px; padding: 7px 9px;
+    border: 1px solid #cfc8b4; border-radius: 6px; background: #fffdf8;
+  }
+  .editor .row { display: flex; gap: 8px; align-items: end; }
+  .editor .mini { font-size: 12px; padding: 4px 9px; background: #e9e3d2; color: #3b3b32; border-color: #cfc8b4; }
+  .editor .mini:hover { background: #ddd5bf; }
+  .editor .hint { font-size: 12px; color: #6d7569; margin: 4px 0 14px; }
+  .seg { display: flex; border: 1px solid #b9b19a; border-radius: 8px; overflow: hidden; margin: 4px 0 6px; }
+  .seg label { flex: 1; margin: 0; cursor: pointer; justify-content: center; text-align: center;
+               padding: 8px 6px; font-size: 13px; color: #3b3b32; background: #ede7d6; }
+  .seg label + label { border-left: 1px solid #b9b19a; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: #2f4431; color: #f4f1e8; }
+  .editor.unalloc [data-swap] { display: none; }
+  .editor h3 .balls .ball { width: 12px; height: 12px; border: 1px solid rgba(0,0,0,.45); box-shadow: none; display: inline-block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="clubName">Morrinsville Croquet Club</h1>
+    <div class="event" id="eventName"></div>
+  </div>
+  <div class="clock" id="clock"></div>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <svg viewBox="0 155 1632 657" xmlns="http://www.w3.org/2000/svg" aria-label="Diagram of the club grounds">
+      <defs>
+        <!-- mown stripes: vertical for portrait lawns, horizontal for landscape -->
+        <pattern id="stripesV" width="60" height="10" patternUnits="userSpaceOnUse">
+          <rect width="30" height="10" fill="#5fa54b"/>
+          <rect x="30" width="30" height="10" fill="#559a42"/>
+        </pattern>
+        <pattern id="stripesH" width="10" height="60" patternUnits="userSpaceOnUse">
+          <rect width="10" height="30" fill="#5fa54b"/>
+          <rect y="30" width="10" height="30" fill="#559a42"/>
+        </pattern>
+        <pattern id="bays" width="46" height="80" patternUnits="userSpaceOnUse">
+          <rect width="46" height="80" fill="#7d838a"/>
+          <line x1="1" y1="0" x2="1" y2="34" stroke="#e9ecef" stroke-width="3"/>
+        </pattern>
+        <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".25"/>
+        </filter>
+      </defs>
+
+      <!-- base land -->
+      <rect width="1632" height="812" fill="#c7d7b4"/>
+
+      <!-- neighbouring properties (muted) -->
+      <g fill="#d6d3c9" stroke="#bdb8aa" stroke-width="2">
+        <rect x="40"  y="40"  width="160" height="150" rx="6"/>
+        <rect x="215" y="60"  width="90"  height="130" rx="6"/>
+        <rect x="60"  y="205" width="235" height="160" rx="6"/>
+        <rect x="365" y="200" width="245" height="140" rx="6"/>
+        <rect x="465" y="20"  width="135" height="120" rx="6"/>
+        <rect x="610" y="100" width="70"  height="70"  rx="6"/>
+        <rect x="860" y="0"   width="300" height="145" rx="6"/>
+        <rect x="1320" y="70" width="65"  height="70"  rx="6"/>
+      </g>
+
+      <!-- trees, top right -->
+      <g fill="#7fa868" opacity=".9">
+        <circle cx="1480" cy="60"  r="70"/>
+        <circle cx="1580" cy="130" r="80"/>
+        <circle cx="1450" cy="180" r="55"/>
+        <circle cx="1230" cy="60"  r="45"/>
+        <circle cx="720"  cy="120" r="45"/>
+      </g>
+
+      <!-- sand / gravel area on the right -->
+      <rect x="1545" y="255" width="100" height="560" fill="#e7dcbd"/>
+
+      <!-- road (left) -->
+      <path d="M -10,410 C 40,560 80,700 200,812 L 120,812 C 20,720 -10,600 -30,470 Z" fill="#6e7378"/>
+
+      <!-- club grounds -->
+      <path d="M 18,388 L 628,378 L 628,182 L 1528,178 L 1532,742 L 170,748 C 90,700 40,560 18,430 Z"
+            fill="#a9c98f" stroke="#3f6b36" stroke-width="10" stroke-linejoin="round"/>
+
+      <!-- car park -->
+      <rect x="160" y="752" width="1480" height="70" fill="#7d838a"/>
+      <rect x="160" y="752" width="1480" height="6" fill="#d9d4c3"/>
+
+      <!-- paths -->
+      <rect x="600" y="585" width="610" height="20" fill="#e7e0cc"/>
+      <rect x="628" y="380" width="18" height="370" fill="#e7e0cc"/>
+
+      <!-- clubhouse & veranda -->
+      <rect x="648" y="612" width="112" height="118" rx="4" fill="#e7e0cc" stroke="#c9c0a6" stroke-width="2"/>
+      <rect x="760" y="606" width="440" height="126" rx="6" fill="#5c6b78" filter="url(#soft)"/>
+      <rect x="760" y="606" width="440" height="20" rx="6" fill="#6d7c89"/>
+      <text x="980" y="684" text-anchor="middle" font-size="34" fill="#f4f1e8" font-family="Segoe UI, sans-serif" font-weight="700" letter-spacing="5">CLUBHOUSE</text>
+
+      <!-- small shelter between lawns 4 and 3 -->
+      <rect x="600" y="498" width="44" height="64" rx="4" fill="#8a96a0"/>
+
+      <!-- LAWNS (drawn by script) -->
+      <g id="lawnLayer"></g>
+    </svg>
+    <div id="overlays"></div>
+  </div>
+</main>
+
+<div class="toolbar">
+  <button id="btnEdit">✎ Edit games</button>
+  <button id="btnFull">⛶ Full screen</button>
+</div>
+
+<aside class="editor" id="editor" aria-label="Edit games">
+  <div class="head">
+    <h2>Lawn board</h2>
+    <button id="btnClose">Close</button>
+  </div>
+  <div class="body">
+    <label>Ball colours</label>
+    <div class="seg" id="allocSeg">
+      <label><input type="radio" name="alloc" value="1">Allocated to players</label>
+      <label><input type="radio" name="alloc" value="0">Primary / secondary only</label>
+    </div>
+    <p class="hint" id="allocHint"></p>
+    <label for="inEvent">Tournament / event name (shown under club name)</label>
+    <input id="inEvent" placeholder="e.g. Waikato Open – Day 2">
+    <p class="hint">Changes appear instantly and are saved in this browser. Other tabs of this page on the same computer update automatically.</p>
+    <div id="lawnForms"></div>
+    <button class="danger" id="btnClearAll">Clear all lawns</button>
+  </div>
+</aside>
+
+<script>
+// ----- Lawn geometry, traced from the aerial photo (viewBox 1632 x 812) -----
+// `south` says which screen edge is the lawn's south boundary (corners I & IV):
+//   'down'  -> lawns 1-3: corner I (blue) bottom-left, II (red) top-left, III (black) top-right, IV (yellow) bottom-right
+//   'right' -> lawn 4:    corner I (blue) bottom-right, II (red) bottom-left, III (black) top-left, IV (yellow) top-right
+const LAWNS = [
+  { id: 1, x: 1200, y: 273, w: 303, h: 387, south: 'down' },
+  { id: 2, x: 938,  y: 209, w: 254, h: 378, south: 'down' },
+  { id: 3, x: 656,  y: 211, w: 274, h: 372, south: 'down' },
+  { id: 4, x: 148,  y: 398, w: 440, h: 298, south: 'right' }, // inset from the curved boundary/road at bottom-left
+];
+const VB = { x: 0, y: 155, w: 1632, h: 657 }; // visible part of the drawing (top cropped to just above the club boundary)
+const STORE_KEY = 'mcc-lawn-board-v1';
+
+const COL = {
+  blue: '#1f5fbf', red: '#c42b2b', black: '#1b1b1b', yellow: '#e8c51f',
+  green: '#2e8b3a', pink: '#f29bc1', brown: '#7a4a25', white: '#ffffff',
+};
+// Two games per lawn: primary balls and secondary balls
+const GAME_SETS = [
+  { key: 'primary',   label: 'Primary colours',   sides: [['blue', 'black'], ['red', 'yellow']], all: ['blue', 'red', 'black', 'yellow'] },
+  { key: 'secondary', label: 'Secondary colours', sides: [['green', 'brown'], ['pink', 'white']], all: ['green', 'pink', 'brown', 'white'] },
+];
+
+// ----- State -----
+const blankGame = () => ({ a: '', b: '', note: '' });
+const blankLawn = () => ({ status: 'open', games: [blankGame(), blankGame()] });
+const blank = () => ({ event: '', allocated: true, lawns: Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()])) });
+let state = load();
+
+function load() {
+  const b = blank();
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (!s || !s.lawns) return b;
+    b.event = s.event || '';
+    b.allocated = s.allocated !== false;
+    for (const l of LAWNS) {
+      const v = s.lawns[l.id];
+      if (!v) continue;
+      if (v.games) b.lawns[l.id] = { status: v.status === 'closed' ? 'closed' : 'open', games: [ { ...blankGame(), ...v.games[0] }, { ...blankGame(), ...v.games[1] } ] };
+      else b.lawns[l.id] = { status: v.status === 'closed' ? 'closed' : 'open', games: [ { a: v.a || '', b: v.b || '', note: v.note || '' }, blankGame() ] }; // old one-game format
+    }
+  } catch (e) {}
+  return b;
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+// ----- Draw lawns in SVG -----
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent) {
+  const e = document.createElementNS(svgNS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent && parent.appendChild(e);
+  return e;
+}
+// Map lawn coordinates (e = 0 west … 1 east, s = 0 north … 1 south) to the screen.
+function mapper(l) {
+  return l.south === 'down'
+    ? (e, s) => [l.x + e * l.w, l.y + s * l.h]
+    : (e, s) => [l.x + s * l.w, l.y + (1 - e) * l.h];
+}
+function drawLawns() {
+  const layer = document.getElementById('lawnLayer');
+  for (const l of LAWNS) {
+    const P = mapper(l);
+    const g = el('g', {}, layer);
+    el('rect', { x: l.x, y: l.y, width: l.w, height: l.h, fill: `url(#stripes${l.south === 'down' ? 'V' : 'H'})`, filter: 'url(#soft)' }, g);
+    const i = 8;
+    el('rect', { x: l.x + i, y: l.y + i, width: l.w - 2*i, height: l.h - 2*i, fill: 'none', stroke: '#ffffff', 'stroke-width': 3, opacity: .9 }, g);
+
+    // Standard setting: corner hoops 7 yd in from each boundary, centre hoops 7 yd N & S of the peg.
+    // Hoop 1 (blue crown) by corner I; hoop 5 / rover (red crown) is the centre hoop south of the peg.
+    const hoops = [
+      { n: 1, e: 0.25, s: 0.8, c: COL.blue },
+      { n: 2, e: 0.25, s: 0.2 },
+      { n: 3, e: 0.75, s: 0.2 },
+      { n: 4, e: 0.75, s: 0.8 },
+      { n: 5, e: 0.5,  s: 0.7, c: COL.red },
+      { n: 6, e: 0.5,  s: 0.3 },
+    ];
+    const half = 0.045; // half-width of hoop symbol, as fraction of the E-W width
+    for (const h of hoops) {
+      const [x1, y1] = P(h.e - half, h.s);
+      const [x2, y2] = P(h.e + half, h.s);
+      if (h.c) el('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 9, 'stroke-linecap': 'round' }, g);
+      el('line', { x1, y1, x2, y2, stroke: h.c || '#fff', 'stroke-width': h.c ? 5 : 4, 'stroke-linecap': 'round', opacity: h.c ? 1 : .8 }, g);
+    }
+    const [px, py] = P(0.5, 0.5);
+    el('circle', { cx: px, cy: py, r: 4.5, fill: '#fff', opacity: .85 }, g);
+
+    // corner flags: I blue (SW), II red (NW), III black (NE), IV yellow (SE)
+    const corners = [[0, 1, COL.blue], [0, 0, COL.red], [1, 0, COL.black], [1, 1, COL.yellow]];
+    for (const [e, s, c] of corners) {
+      let [fx, fy] = P(e, s);
+      fx += fx < l.x + l.w / 2 ? 10 : -10;
+      fy += fy < l.y + l.h / 2 ? 10 : -10;
+      el('circle', { cx: fx, cy: fy, r: 6.5, fill: c, stroke: '#fff', 'stroke-width': 2 }, g);
+    }
+  }
+}
+
+// ----- Overlays (badge + game cards) -----
+const overlays = document.getElementById('overlays');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const balls = cols => `<span class="balls">${cols.map(c => `<span class="ball" style="background:${COL[c]}"></span>`).join('')}</span>`;
+const hasGame = g => g.a.trim() || g.b.trim();
+
+function render() {
+  document.getElementById('eventName').textContent = state.event || '';
+  overlays.innerHTML = '';
+  for (const l of LAWNS) {
+    const lawn = state.lawns[l.id];
+    const closed = lawn.status === 'closed';
+    const active = closed ? [] : GAME_SETS.map((set, k) => ({ set, g: lawn.games[k] })).filter(x => hasGame(x.g));
+    const div = document.createElement('div');
+    div.className = 'lawn' + (l.south === 'right' ? ' landscape' : '') + (closed ? ' closed' : (active.length ? '' : ' idle'));
+    Object.assign(div.style, {
+      left: ((l.x - VB.x) / VB.w * 100) + '%', top: ((l.y - VB.y) / VB.h * 100) + '%',
+      width: (l.w / VB.w * 100) + '%', height: (l.h / VB.h * 100) + '%',
+    });
+    let html = `<div class="inner"><div class="badge">${l.id}</div>`;
+    if (closed) html += `<div class="status">Closed</div>`;
+    if (active.length) {
+      html += `<div class="games">` + active.map(({ set, g }) => `
+        <div class="game ${set.key}">
+          ${state.allocated ? `
+          <div class="side">${balls(set.sides[0])}<span class="name">${esc(g.a || '—')}</span></div>
+          <div class="side">${balls(set.sides[1])}<span class="name">${esc(g.b || '—')}</span></div>` : `
+          <div class="gbody">
+            <span class="ballcol">${set.all.map(c => `<span class="ball" style="background:${COL[c]}"></span>`).join('')}</span>
+            <div class="names">
+              <div class="side"><span class="name">${esc(g.a || '—')}</span></div>
+              <div class="side"><span class="name">${esc(g.b || '—')}</span></div>
+            </div>
+          </div>`}
+          ${g.note.trim() ? `<div class="note">${esc(g.note)}</div>` : ''}
+        </div>`).join('') + `</div>`;
+    }
+    html += `</div>`;
+    div.innerHTML = html;
+    overlays.appendChild(div);
+  }
+  fitAll();
+}
+
+// Shrink a lawn's text until everything fits inside the lawn.
+function fitAll() {
+  for (const div of overlays.children) {
+    const inner = div.querySelector('.inner');
+    let s = 1;
+    div.style.setProperty('--s', s);
+    const cs = getComputedStyle(div);
+    const availH = div.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    // too tall, or a single word too wide for its card (names wrap only between words)
+    const overflows = () => inner.scrollHeight > availH + 0.5 ||
+      [...div.querySelectorAll('.name')].some(n => n.scrollWidth > n.clientWidth + 0.5);
+    while (overflows() && s > 0.45) {
+      s -= 0.04;
+      div.style.setProperty('--s', s);
+    }
+  }
+}
+let fitTimer;
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 100); });
+
+// ----- Editor -----
+function buildEditor() {
+  const wrap = document.getElementById('lawnForms');
+  wrap.innerHTML = '';
+  for (const l of [...LAWNS].sort((a, b) => a.id - b.id)) {
+    const lawn = state.lawns[l.id];
+    const fs = document.createElement('fieldset');
+    fs.className = 'lawnset';
+    fs.innerHTML = `
+      <legend>Lawn ${l.id}</legend>
+      <div class="row">
+        <div><label>Lawn status</label>
+          <select data-status><option value="open">Open</option><option value="closed">Closed</option></select></div>
+        <button class="mini" data-clear-lawn style="flex:0 0 auto">Clear lawn ${l.id}</button>
+      </div>
+      ${GAME_SETS.map((set, k) => `
+        <div class="gameset ${set.key}" data-game="${k}">
+          <h3><span>Game ${k + 1} · ${set.label} ${state.allocated ? '' : balls(set.all)}</span>
+            <span><button class="mini" data-swap title="Swap sides">⇅ Swap</button>
+                  <button class="mini" data-clear>Clear</button></span></h3>
+          <label>${state.allocated ? `${balls(set.sides[0])} ${set.sides[0].join(' & ')}` : 'Player / side 1'}</label><input data-k="a" value="${esc(lawn.games[k].a)}">
+          <label>${state.allocated ? `${balls(set.sides[1])} ${set.sides[1].join(' & ')}` : 'Player / side 2'}</label><input data-k="b" value="${esc(lawn.games[k].b)}">
+          <label>Note (round, block, time…)</label><input data-k="note" value="${esc(lawn.games[k].note)}">
+        </div>`).join('')}`;
+    fs.querySelector('[data-status]').value = lawn.status;
+    fs.addEventListener('input', e => {
+      if (e.target.matches('[data-status]')) lawn.status = e.target.value;
+      else {
+        const k = e.target.dataset.k, gi = e.target.closest('[data-game]')?.dataset.game;
+        if (!k || gi == null) return;
+        lawn.games[gi][k] = e.target.value;
+      }
+      save(); render();
+    });
+    fs.addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      const gi = btn.closest('[data-game]')?.dataset.game;
+      if (btn.hasAttribute('data-clear-lawn')) state.lawns[l.id] = blankLawn();
+      else if (btn.hasAttribute('data-clear')) lawn.games[gi] = blankGame();
+      else if (btn.hasAttribute('data-swap')) { const g = lawn.games[gi]; [g.a, g.b] = [g.b, g.a]; }
+      else return;
+      save(); render(); buildEditor();
+    });
+    wrap.appendChild(fs);
+  }
+  document.getElementById('inEvent').value = state.event;
+  document.querySelector(`#allocSeg input[value="${state.allocated ? 1 : 0}"]`).checked = true;
+  document.getElementById('allocHint').textContent = state.allocated
+    ? 'Each player is shown with their own two balls (e.g. blue & black v red & yellow).'
+    : 'Players are only told primary or secondary; who plays which colours is decided on the lawn.';
+  editor.classList.toggle('unalloc', !state.allocated);
+}
+document.getElementById('allocSeg').addEventListener('change', e => {
+  state.allocated = e.target.value === '1'; save(); render(); buildEditor();
+});
+document.getElementById('inEvent').addEventListener('input', e => { state.event = e.target.value; save(); render(); });
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  if (!confirm('Clear all games from every lawn?')) return;
+  const ev = state.event; state = blank(); state.event = ev; save(); render(); buildEditor();
+});
+
+const editor = document.getElementById('editor');
+const toggleEditor = (open = !editor.classList.contains('open')) => editor.classList.toggle('open', open);
+document.getElementById('btnEdit').onclick = () => toggleEditor();
+document.getElementById('btnClose').onclick = () => toggleEditor(false);
+document.getElementById('btnFull').onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select')) { if (e.key === 'Escape') toggleEditor(false); return; }
+  if (e.key === 'e' || e.key === 'E') toggleEditor();
+  if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
+  if (e.key === 'Escape') toggleEditor(false);
+});
+
+// sync between tabs (e.g. edit in one window, display on the big screen in another)
+window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); render(); buildEditor(); } });
+
+// hide toolbar + cursor when idle, so the display is clean
+let idleTimer;
+function wake() {
+  document.body.classList.remove('idle-cursor');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!editor.classList.contains('open')) document.body.classList.add('idle-cursor'); }, 3000);
+}
+['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wake));
+
+// clock
+function tick() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+setInterval(tick, 10000); tick();
+
+drawLawns(); render(); buildEditor(); wake();
+</script>
+</body>
+</html>
