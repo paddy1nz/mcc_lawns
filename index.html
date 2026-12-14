@@ -238,6 +238,21 @@
   .pane { display: none; }
   .pane.active { display: block; }
   #sheetStatus.error { color: #a02c2c; font-weight: 600; }
+  .info-btn {
+    width: 18px; height: 18px; padding: 0; border-radius: 50%;
+    display: inline-grid; place-items: center;
+    font: italic 700 12px Georgia, serif; line-height: 1;
+    background: #e9e3d2; color: #2f4431; border: 1px solid #b9b19a;
+  }
+  .info-btn:hover, .info-btn[aria-expanded="true"] { background: #2f4431; color: #f4f1e8; border-color: #2f4431; }
+  .sheet-info {
+    margin: 4px 0 8px; padding: 8px 10px; font-size: 12px; color: #3b3b32;
+    background: #fff; border: 1px solid #d8d1bd; border-radius: 8px;
+  }
+  .sheet-info table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 12px; }
+  .sheet-info th, .sheet-info td { border: 1px solid #cfc8b4; padding: 3px 5px; text-align: left; white-space: nowrap; }
+  .sheet-info th { background: #2f4431; color: #f4f1e8; font-weight: 600; }
+  .sheet-info ul { margin: 4px 0 0; padding-left: 18px; }
   .editor h3 .balls .ball { width: 12px; height: 12px; border: 1px solid rgba(0,0,0,.45); box-shadow: none; display: inline-block; }
 </style>
 </head>
@@ -382,9 +397,24 @@
     <p class="hint" id="sourceHint" style="margin-top:6px"></p>
 
     <div class="pane" data-pane="sheet">
-      <label for="inSheetUrl">Google Sheet link</label>
+      <label for="inSheetUrl">Google Sheet link
+        <button type="button" class="info-btn" id="btnSheetInfo" aria-expanded="false" aria-controls="sheetInfo" title="Show the sheet layout">i</button>
+      </label>
+      <div class="sheet-info" id="sheetInfo" hidden>
+        <b>Sheet layout</b> – first row is the headings, then one row per game:
+        <table>
+          <tr><th>Round</th><th>Lawn</th><th>Player 1</th><th>Player 2</th><th>Notes</th></tr>
+          <tr><td>1</td><td>1</td><td>A. Smith</td><td>B. Jones</td><td></td></tr>
+          <tr><td>1</td><td>1A</td><td>C. Brown</td><td>D. Lee</td><td>Starts 10:30</td></tr>
+          <tr><td>2</td><td>3</td><td>A. Smith</td><td>D. Lee</td><td></td></tr>
+        </table>
+        <ul>
+          <li><b>Lawn</b>: a number (1–4) for the primary-colour game; add <b>A</b> (e.g. 1A) for the secondary-colour game.</li>
+          <li><b>Notes</b> is optional – leave it blank if not needed.</li>
+        </ul>
+      </div>
       <input id="inSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…">
-      <p class="hint">The sheet must be shared as <b>Anyone with the link → Viewer</b>. Columns: Round, Lawn, Player 1, Player 2, Notes. Lawn "1" is the primary game on lawn 1, "1A" the secondary game.</p>
+      <p class="hint">The sheet must be shared as <b>Anyone with the link → Viewer</b>. Click <b>i</b> above for the layout it needs.</p>
       <div class="filebtns">
         <button class="mini" id="btnSheetLoad" type="button">Load sheet</button>
       </div>
@@ -770,6 +800,12 @@ const setSheetUrl = () => {
   save(); loadSheet();
 };
 document.getElementById('inSheetUrl').addEventListener('change', setSheetUrl);
+document.getElementById('btnSheetInfo').addEventListener('click', e => {
+  e.preventDefault(); // it sits inside the label, so don't also focus the link box
+  const box = document.getElementById('sheetInfo');
+  box.hidden = !box.hidden;
+  e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+});
 document.getElementById('btnSheetLoad').addEventListener('click', setSheetUrl);
 document.getElementById('selRound').addEventListener('change', e => {
   state.sheet.round = e.target.value; save(); render(); updateSourceUI();
