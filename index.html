@@ -158,6 +158,7 @@
   /* --n: per-name shrink, used only in one-line mode */
   .name { font-size: calc(1.75cqw * var(--s) * var(--n, 1)); font-weight: 700; line-height: 1.15; min-width: 0; overflow: hidden; }
   body.one-line .name { white-space: nowrap; text-overflow: ellipsis; }
+  .paren { font-size: .72em; font-weight: 500; opacity: .6; }
   /* keep every row the same height even when its name has been shrunk */
   body.one-line .side { min-height: calc(1.75cqw * var(--s) * 1.15); }
   .note { margin-top: calc(.35cqw * var(--s)); font-size: calc(1.1cqw * var(--s)); color: #6b5a1e; font-weight: 600; text-align: center; }
@@ -633,6 +634,8 @@ function drawLawns() {
 // ----- Overlays (badge + game cards) -----
 const overlays = document.getElementById('overlays');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Text for the board: anything in (brackets), e.g. a club name, is shown smaller and lighter.
+const fmt = s => esc(s).replace(/\([^()]*\)/g, m => `<span class="paren">${m}</span>`);
 const balls = cols => `<span class="balls">${cols.map(c => `<span class="ball" style="background:${COL[c]}"></span>`).join('')}</span>`;
 const hasGame = g => g.a.trim() || g.b.trim();
 
@@ -660,16 +663,16 @@ function render() {
       html += `<div class="games">` + active.map(({ set, g }) => `
         <div class="game ${set.key}">
           ${state.allocated ? `
-          <div class="side">${balls(set.sides[0])}<span class="name">${esc(g.a || '—')}</span></div>
-          <div class="side">${balls(set.sides[1])}<span class="name">${esc(g.b || '—')}</span></div>` : `
+          <div class="side">${balls(set.sides[0])}<span class="name">${fmt(g.a || '—')}</span></div>
+          <div class="side">${balls(set.sides[1])}<span class="name">${fmt(g.b || '—')}</span></div>` : `
           <div class="gbody">
             <span class="ballcol">${set.all.map(c => `<span class="ball" style="background:${COL[c]}"></span>`).join('')}</span>
             <div class="names">
-              <div class="side"><span class="name">${esc(g.a || '—')}</span></div>
-              <div class="side"><span class="name">${esc(g.b || '—')}</span></div>
+              <div class="side"><span class="name">${fmt(g.a || '—')}</span></div>
+              <div class="side"><span class="name">${fmt(g.b || '—')}</span></div>
             </div>
           </div>`}
-          ${g.note.trim() ? `<div class="note">${esc(g.note)}</div>` : ''}
+          ${g.note.trim() ? `<div class="note">${fmt(g.note)}</div>` : ''}
         </div>`).join('') + `</div>`;
     }
     html += `</div>`;
