@@ -109,18 +109,22 @@
     width: 100%;
   }
   .badge {
-    width: calc(5.4cqw * var(--s)); height: calc(5.4cqw * var(--s)); border-radius: 50%;
+    /* --badge-k: chosen lawn number size; --s: shrink to make room for games */
+    width: calc(5.4cqw * var(--s) * var(--badge-k)); height: calc(5.4cqw * var(--s) * var(--badge-k)); border-radius: 50%;
     flex: none;
     background: var(--card); color: var(--card-ink);
     display: grid; place-items: center;
-    font-weight: 800; font-size: calc(3.6cqw * var(--s)); line-height: 1;
+    font-weight: 800; font-size: calc(3.6cqw * var(--s) * var(--badge-k)); line-height: 1;
     /* centre the digit itself, not the font's line box (fonts differ in the space above/below) */
     font-variant-numeric: lining-nums;
     text-box: trim-both cap alphabetic;
     box-shadow: 0 .3cqw .8cqw rgba(0,0,0,.35);
     border: .35cqw solid var(--badge-ring);
   }
-  .lawn.idle .badge { width: 9cqw; height: 9cqw; font-size: 6cqw; }
+  .lawn.idle .badge { width: calc(9cqw * var(--badge-k)); height: calc(9cqw * var(--badge-k)); font-size: calc(6cqw * var(--badge-k)); }
+  body { --badge-k: 1; }                       /* Large (the original size) */
+  body[data-badge="medium"] { --badge-k: .75; }
+  body[data-badge="small"]  { --badge-k: .55; }
 
   .games { display: flex; flex-direction: column; gap: calc(.8cqw * var(--s)); width: 100%; align-items: stretch; }
   /* landscape lawn: number on the left, games stacked to its right */
@@ -218,6 +222,9 @@
   .editor textarea { min-height: 110px; resize: vertical; font-size: 14px; }
   .editor .filebtns { display: flex; gap: 8px; margin-top: 6px; }
   .editor .row { display: flex; gap: 8px; align-items: end; }
+  /* theme / font / lawn number size: side by side, wrapping onto a new line when the panel is narrow */
+  .editor .display-opts { flex-wrap: wrap; row-gap: 6px; }
+  .editor .display-opts > div { flex: 1 1 110px; }
   .editor .mini { font-size: 12px; padding: 4px 9px; background: #e9e3d2; color: #3b3b32; border-color: #cfc8b4; }
   .editor .mini:hover { background: #ddd5bf; }
   .editor .hint { font-size: 12px; color: #6d7569; margin: 4px 0 14px; }
@@ -238,6 +245,30 @@
   .pane { display: none; }
   .pane.active { display: block; }
   #sheetStatus.error { color: #a02c2c; font-weight: 600; }
+
+  /* ---------- Easter egg error dialog ---------- */
+  .hoop-error {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    padding: 0; border: 1px solid #8a8577; border-radius: 8px; width: min(420px, 90vw);
+    background: #f7f4ea; color: #1f2a20; box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .hoop-error[open] { animation: he-shake .45s ease-in-out; }
+  .hoop-error::backdrop { background: rgba(0,0,0,.35); }
+  .he-title { background: #8e2424; color: #fff; font-weight: 700; padding: 8px 14px; font-size: 14px; }
+  .he-body { display: flex; gap: 14px; align-items: flex-start; padding: 16px 16px 4px; }
+  .he-icon {
+    flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    background: #c42b2b; color: #fff; font-weight: 800; font-size: 20px;
+  }
+  .he-msg { margin: 2px 0 6px; font-size: 15px; font-weight: 600; }
+  .he-sub { margin: 0; font-size: 11px; color: #7b7566; font-family: Consolas, monospace; }
+  .he-actions { display: flex; justify-content: flex-end; padding: 10px 14px 14px; margin: 0; }
+  .he-actions button { min-width: 80px; }
+  @keyframes he-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); } 40% { transform: translateX(9px); }
+    60% { transform: translateX(-6px); } 80% { transform: translateX(4px); }
+  }
   .info-btn {
     width: 18px; height: 18px; padding: 0; border-radius: 50%;
     display: inline-grid; place-items: center;
@@ -364,7 +395,7 @@
       <label><input type="radio" name="alloc" value="0">Primary / secondary only</label>
     </div>
     <p class="hint" id="allocHint"></p>
-    <div class="row" style="margin-bottom:10px">
+    <div class="row display-opts" style="margin-bottom:10px">
       <div><label for="selTheme">Colour theme</label>
         <select id="selTheme">
           <option value="green">Clubhouse green</option>
@@ -381,10 +412,20 @@
           <option value="sporty">Sporty (narrow)</option>
           <option value="clear">Extra clear (wide)</option>
         </select></div>
+      <div><label for="selBadge">Lawn number size</label>
+        <select id="selBadge">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large">Large</option>
+        </select></div>
     </div>
     <label style="font-size:13px; color:#3b3b32; margin:-2px 0 12px; cursor:pointer">
       <input type="checkbox" id="chkOneLine" style="width:auto; margin:0">
       Keep each name on one line (shrink long names to fit)
+    </label>
+    <label style="font-size:13px; color:#3b3b32; margin:-6px 0 12px; cursor:pointer">
+      <input type="checkbox" id="chkSwapHoops" style="width:auto; margin:0">
+      Golf croquet: red-topped hoop 3 (swap hoops 3 &amp; 5)
     </label>
     <label for="inEvent">Tournament / event name (shown under club name)</label>
     <input id="inEvent" placeholder="e.g. Waikato Open – Day 2">
@@ -450,6 +491,19 @@
   </div>
 </aside>
 
+<!-- Easter egg: what happens when you try to swap hoops 3 and 5 -->
+<dialog class="hoop-error" id="hoopError" aria-labelledby="hoopErrorTitle">
+  <div class="he-title" id="hoopErrorTitle">Hoop Error</div>
+  <div class="he-body">
+    <div class="he-icon" aria-hidden="true">✕</div>
+    <div>
+      <p class="he-msg">Cannot move H5 as it is already in the correct place!</p>
+      <p class="he-sub">Error code: ROVER_REFUSES_TO_MOVE</p>
+    </div>
+  </div>
+  <form method="dialog" class="he-actions"><button>OK</button></form>
+</dialog>
+
 <script>
 // ----- Lawn geometry, traced from the aerial photo (viewBox 1632 x 812) -----
 // `south` says which screen edge is the lawn's south boundary (corners I & IV):
@@ -483,7 +537,7 @@ const blankGame = () => ({ a: '', b: '', note: '' });
 const blankLawn = () => ({ status: 'open', games: [blankGame(), blankGame()] });
 const blankLawns = () => Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()]));
 const blankSheet = () => ({ url: '', round: '', rows: [], fetched: null, error: '' });
-const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', oneLine: false,
+const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', badge: 'large', oneLine: false,
   source: 'manual', // 'manual' = games typed in the editor; 'sheet' = games read from a Google Sheet
   sheet: blankSheet(), players: [], lawns: blankLawns() });
 let state = load();
@@ -498,6 +552,7 @@ function load() {
     if (typeof s.theme === 'string') b.theme = s.theme;
     if (typeof s.font === 'string') b.font = s.font;
     b.oneLine = s.oneLine === true;
+    if (['small', 'medium', 'large'].includes(s.badge)) b.badge = s.badge;
     b.source = s.source === 'sheet' ? 'sheet' : 'manual';
     if (s.sheet && typeof s.sheet === 'object') {
       b.sheet = { ...blankSheet(), ...s.sheet };
@@ -552,8 +607,14 @@ function drawLawns() {
     for (const h of hoops) {
       const [x1, y1] = P(h.e - half, h.s);
       const [x2, y2] = P(h.e + half, h.s);
-      if (h.c) el('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 9, 'stroke-linecap': 'round' }, g);
-      el('line', { x1, y1, x2, y2, stroke: h.c || '#fff', 'stroke-width': h.c ? 5 : 4, 'stroke-linecap': 'round', opacity: h.c ? 1 : .8 }, g);
+      // hoop 5 gets its own group so the easter egg can (try to) move it towards hoop 3
+      const hg = h.n === 5 ? el('g', { class: 'rover-hoop' }, g) : g;
+      if (h.n === 5) {
+        const [ax, ay] = P(0.5, 0.7), [bx, by] = P(0.75, 0.2);
+        hg.dataset.dx = bx - ax; hg.dataset.dy = by - ay;
+      }
+      if (h.c) el('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 9, 'stroke-linecap': 'round' }, hg);
+      el('line', { x1, y1, x2, y2, stroke: h.c || '#fff', 'stroke-width': h.c ? 5 : 4, 'stroke-linecap': 'round', opacity: h.c ? 1 : .8 }, hg);
     }
     const [px, py] = P(0.5, 0.5);
     el('circle', { cx: px, cy: py, r: 4.5, fill: '#fff', opacity: .85 }, g);
@@ -579,6 +640,7 @@ function render() {
   document.body.dataset.theme = state.theme;
   document.body.dataset.font = state.font;
   document.body.classList.toggle('one-line', state.oneLine);
+  document.body.dataset.badge = state.badge;
   document.getElementById('eventName').textContent = state.event || '';
   overlays.innerHTML = '';
   const shown = state.source === 'sheet' ? sheetLawns() : state.lawns;
@@ -860,6 +922,7 @@ function buildEditor() {
   document.getElementById('selTheme').value = state.theme;
   document.getElementById('selFont').value = state.font;
   document.getElementById('chkOneLine').checked = state.oneLine;
+  document.getElementById('selBadge').value = state.badge;
   document.querySelector(`#allocSeg input[value="${state.allocated ? 1 : 0}"]`).checked = true;
   document.getElementById('allocHint').textContent = state.allocated
     ? 'Each player is shown with their own two balls (e.g. blue & black v red & yellow).'
@@ -874,6 +937,36 @@ function buildEditor() {
 document.getElementById('selTheme').addEventListener('change', e => { state.theme = e.target.value; save(); render(); });
 document.getElementById('selFont').addEventListener('change', e => { state.font = e.target.value; save(); render(); });
 document.getElementById('chkOneLine').addEventListener('change', e => { state.oneLine = e.target.checked; save(); render(); });
+document.getElementById('selBadge').addEventListener('change', e => { state.badge = e.target.value; save(); render(); });
+
+// ----- Easter egg: "swap hoops 3 & 5" -----
+// The rover hoop sets off towards hoop 3, thinks better of it, and goes home. Nothing is ever swapped.
+document.getElementById('chkSwapHoops').addEventListener('change', e => {
+  const box = e.target;
+  if (!box.checked) return;
+  box.disabled = true;
+  const anims = [...document.querySelectorAll('.rover-hoop')].map(g => {
+    const dx = +g.dataset.dx, dy = +g.dataset.dy;
+    const at = f => `translate(${dx * f}px, ${dy * f}px)`;
+    return g.animate([
+      { transform: at(0) },
+      { transform: at(0.45), offset: 0.35 },   // sets off with confidence…
+      { transform: at(0.42), offset: 0.45 },   // …hesitates…
+      { transform: at(0.47), offset: 0.52 },
+      { transform: at(0.41), offset: 0.59 },
+      { transform: at(0.46), offset: 0.66 },   // …shudders…
+      { transform: at(-0.04), offset: 0.88 },  // …and hurries back
+      { transform: at(0) },
+    ], { duration: 1800, easing: 'ease-in-out' });
+  });
+  Promise.all(anims.map(a => a.finished)).finally(() => {
+    box.checked = false;
+    box.disabled = false;
+    document.getElementById('hoopError').showModal();
+    // and, as promised, a real error
+    setTimeout(() => { throw new Error('Cannot move H5 as it is already in the correct place!'); });
+  });
+});
 document.getElementById('allocSeg').addEventListener('change', e => {
   state.allocated = e.target.value === '1'; save(); render(); buildEditor();
 });
@@ -959,6 +1052,7 @@ document.getElementById('btnClose').onclick = () => toggleEditor(false);
 document.getElementById('btnFull').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 document.addEventListener('keydown', e => {
+  if (document.getElementById('hoopError').open) return; // let Esc just close the error dialog
   if (e.target.matches('input, select, textarea')) { if (e.key === 'Escape') toggleEditor(false); return; }
   if (e.key === 'e' || e.key === 'E') toggleEditor();
   if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
