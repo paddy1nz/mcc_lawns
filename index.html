@@ -556,6 +556,7 @@ const LAWNS = [
 const VB = { x: 0, y: 155, w: 1632, h: 657 }; // visible part of the drawing (top cropped to just above the club boundary)
 const STORE_KEY = 'mcc-lawn-board-v1';
 
+const STEEL = '#c3cad0'; // hoops are unpainted stainless steel (Quadway)
 const COL = {
   blue: '#1f5fbf', red: '#c42b2b', black: '#1b1b1b', yellow: '#e8c51f',
   green: '#2e8b3a', pink: '#f29bc1', brown: '#7a4a25', white: '#ffffff',
@@ -649,8 +650,8 @@ function drawLawns() {
         const [ax, ay] = P(0.5, 0.7), [bx, by] = P(0.75, 0.2);
         hg.dataset.dx = bx - ax; hg.dataset.dy = by - ay;
       }
-      if (h.c) el('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 9, 'stroke-linecap': 'round' }, hg);
-      el('line', { x1, y1, x2, y2, stroke: h.c || '#fff', 'stroke-width': h.c ? 5 : 4, 'stroke-linecap': 'round', opacity: h.c ? 1 : .8 }, hg);
+      if (h.c) el('line', { x1, y1, x2, y2, stroke: STEEL, 'stroke-width': 9, 'stroke-linecap': 'round' }, hg);
+      el('line', { x1, y1, x2, y2, stroke: h.c || STEEL, 'stroke-width': h.c ? 5 : 4, 'stroke-linecap': 'round' }, hg);
     }
     const [px, py] = P(0.5, 0.5);
     el('circle', { cx: px, cy: py, r: 4.5, fill: '#fff', opacity: .85 }, g);
@@ -848,8 +849,10 @@ function draw3d() {
       }
       line([[x1, y1], [x1 + 19 * p, y1 - 9 * p], [x2 + 19 * p, y2 - 9 * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, 3);
       things.push([Math.max(y1, y2), () => {
-        line([[x1, y1, 0], [x1, y1, HH], [x2, y2, HH], [x2, y2, 0]], '#fff', 4);
-        if (c) { line([[x1, y1, HH], [x2, y2, HH]], '#fff', 9); line([[x1, y1, HH], [x2, y2, HH]], c, 5.5); }
+        const hoop = [[x1, y1, 0], [x1, y1, HH], [x2, y2, HH], [x2, y2, 0]];
+        line(hoop, mix(STEEL, '#7d868e'), 4.6);             // darker edge…
+        line(hoop, mix(STEEL, '#dde2e6'), 4 - 1.8 * p);     // …with a bright centre, so it reads as metal
+        if (c) { line([[x1, y1, HH], [x2, y2, HH]], STEEL, 9); line([[x1, y1, HH], [x2, y2, HH]], c, 5.5); }
       }]);
     }
     const [px, py] = P(.5, .5);
