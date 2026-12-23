@@ -94,6 +94,23 @@
   }
   .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+  /* ---------- 3D view ---------- */
+  #scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .stage.in3d #scene3d { display: block; }
+  .stage.in3d svg { visibility: hidden; } /* not display:none, so the easter egg can still animate it */
+  /* in 3D the lawn number stays on the court and the games stand on a signboard behind it */
+  .stage.boards .lawn .badge { width: calc(6.4cqw * var(--badge-k)); height: calc(6.4cqw * var(--badge-k)); font-size: calc(4.3cqw * var(--badge-k)); }
+  .stage.boards .lawn .inner { justify-content: center; }
+  .stage.boards .lawn .games {
+    position: absolute; bottom: calc(100% + 1.3cqw); left: var(--gx); width: var(--gw);
+    transform-origin: 0 0;
+  }
+  .stage.boards .lawn .games::before, .stage.boards .lawn .games::after { /* signposts */
+    content: ''; position: absolute; top: 100%; height: 1.4cqw; width: .4cqw; left: 12%;
+    background: #7b6248; box-shadow: inset -.12cqw 0 0 rgba(0,0,0,.25);
+  }
+  .stage.boards .lawn .games::after { left: auto; right: 12%; }
+
   /* ---------- Lawn overlays ---------- */
   /* --s is a per-lawn scale, shrunk by script if the content would overflow the lawn */
   .lawn {
@@ -132,7 +149,10 @@
   .lawn.landscape .games { flex: 1; min-width: 0; }
 
   .game {
-    background: var(--card); color: var(--card-ink);
+    /* --board-a: name board opacity slider. Only the background fades; the text stays solid, with a soft
+       card-coloured glow (invisible at 100%) to keep it readable over the grass */
+    background: color-mix(in srgb, var(--card) var(--board-a, 100%), transparent); color: var(--card-ink);
+    text-shadow: 0 0 .35cqw var(--card), 0 0 .35cqw var(--card);
     border-radius: calc(.8cqw * var(--s));
     padding: calc(.6cqw * var(--s)) calc(.9cqw * var(--s));
     box-shadow: 0 .3cqw 1cqw rgba(0,0,0,.35);
@@ -179,7 +199,7 @@
   body.idle-cursor { cursor: none; }
   button {
     font: inherit; font-size: 14px; font-weight: 600;
-    background: #2f4431; color: var(--ink); border: 1px solid #4b6a4d;
+    background: #2f4431; color: #f4f1e8; border: 1px solid #4b6a4d;
     padding: 8px 14px; border-radius: 8px; cursor: pointer;
   }
   button:hover { background: #3c5a3f; }
@@ -204,7 +224,7 @@
     background: #8fa88c; border-radius: 2px; opacity: .6;
   }
   .resizer:hover::after, body.resizing .resizer::after { background: var(--accent); opacity: 1; height: 100%; top: 0; margin-top: 0; }
-  .editor .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #2f4431; color: var(--ink); }
+  .editor .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #2f4431; color: #f4f1e8; }
   .editor .head h2 { margin: 0; font-size: 18px; }
   .editor .body { overflow-y: auto; padding: 12px 18px 24px; }
   .editor fieldset.lawnset { border: 1px solid #d8d1bd; border-radius: 10px; margin: 0 0 14px; padding: 10px 12px 12px; background: #fff; }
@@ -358,28 +378,35 @@
       <rect x="160" y="752" width="1480" height="70" fill="#7d838a"/>
       <rect x="160" y="752" width="1480" height="6" fill="#d9d4c3"/>
 
-      <!-- paths -->
-      <rect x="600" y="585" width="610" height="20" fill="#e7e0cc"/>
-      <rect x="628" y="380" width="18" height="370" fill="#e7e0cc"/>
-
       <!-- clubhouse & veranda -->
-      <rect x="648" y="612" width="112" height="118" rx="4" fill="#e7e0cc" stroke="#c9c0a6" stroke-width="2"/>
-      <rect x="760" y="606" width="440" height="126" rx="6" fill="#5c6b78" filter="url(#soft)"/>
-      <rect x="760" y="606" width="440" height="20" rx="6" fill="#6d7c89"/>
-      <text x="980" y="684" text-anchor="middle" font-size="34" fill="#f4f1e8" font-weight="700" letter-spacing="5">CLUBHOUSE</text>
+      <rect x="648" y="638" width="108" height="94" rx="4" fill="#e7e0cc" stroke="#c9c0a6" stroke-width="2"/>
+      <rect x="753" y="638" width="237" height="94" rx="6" fill="#2f5b46" filter="url(#soft)"/>
+      <rect x="753" y="638" width="237" height="15" rx="6" fill="#3b6b54"/>
+      <text x="873" y="698" text-anchor="middle" font-size="27" fill="#f4f1e8" font-weight="700" letter-spacing="4">CLUBHOUSE</text>
+
+      <!-- three maintenance sheds, right of the clubhouse; the last one ends level with the lawn 1/2 boundary -->
+      <g fill="#8a96a0">
+        <rect x="1010" y="688" width="44" height="42" rx="3"/>
+        <rect x="1064" y="676" width="54" height="54" rx="3"/>
+        <rect x="1150" y="654" width="68" height="60" rx="3"/>
+      </g>
 
       <!-- small shelter between lawns 4 and 3 -->
       <rect x="600" y="498" width="44" height="64" rx="4" fill="#8a96a0"/>
+      <!-- small shelter at the far (west) end of lawn 4 -->
+      <rect x="128" y="517" width="42" height="60" rx="4" fill="#8a96a0"/>
 
       <!-- LAWNS (drawn by script) -->
       <g id="lawnLayer"></g>
     </svg>
+    <canvas id="scene3d" aria-hidden="true"></canvas>
     <div id="overlays"></div>
   </div>
 </main>
 
 <div class="toolbar">
   <button id="btnEdit">✎ Edit games</button>
+  <button id="btnView" title="Shortcut key: D">3D view</button>
   <button id="btnFull">⛶ Full screen</button>
 </div>
 
@@ -424,6 +451,12 @@
       <input type="checkbox" id="chkOneLine" style="width:auto; margin:0">
       Keep each name on one line (shrink long names to fit)
     </label>
+    <label style="font-size:13px; color:#3b3b32; margin:-6px 0 12px; cursor:pointer">
+      <input type="checkbox" id="chk3d" style="width:auto; margin:0">
+      3D view (tilt the camera) – shortcut key D
+    </label>
+    <label for="rngBoard">Name board opacity: <span id="boardPct"></span></label>
+    <input type="range" id="rngBoard" min="20" max="100" step="5" style="padding:0; margin:0 0 12px">
     <label style="font-size:13px; color:#3b3b32; margin:-6px 0 12px; cursor:pointer">
       <input type="checkbox" id="chkSwapHoops" style="width:auto; margin:0">
       Golf croquet: red-topped hoop 3 (swap hoops 3 &amp; 5)
@@ -538,7 +571,7 @@ const blankGame = () => ({ a: '', b: '', note: '' });
 const blankLawn = () => ({ status: 'open', games: [blankGame(), blankGame()] });
 const blankLawns = () => Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()]));
 const blankSheet = () => ({ url: '', round: '', rows: [], fetched: null, error: '' });
-const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', badge: 'large', oneLine: false,
+const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', badge: 'large', oneLine: false, view3d: false, boardOpacity: 100,
   source: 'manual', // 'manual' = games typed in the editor; 'sheet' = games read from a Google Sheet
   sheet: blankSheet(), players: [], lawns: blankLawns() });
 let state = load();
@@ -553,6 +586,8 @@ function load() {
     if (typeof s.theme === 'string') b.theme = s.theme;
     if (typeof s.font === 'string') b.font = s.font;
     b.oneLine = s.oneLine === true;
+    b.view3d = s.view3d === true;
+    if (s.boardOpacity >= 20 && s.boardOpacity <= 100) b.boardOpacity = +s.boardOpacity;
     if (['small', 'medium', 'large'].includes(s.badge)) b.badge = s.badge;
     b.source = s.source === 'sheet' ? 'sheet' : 'manual';
     if (s.sheet && typeof s.sheet === 'object') {
@@ -631,6 +666,328 @@ function drawLawns() {
   }
 }
 
+// ----- 3D view -----
+// A small software renderer: the same ground plan, seen by a camera that starts directly overhead
+// (cam.p = 0, identical to the flat map) and swings down towards the car park (cam.p = 1).
+// Heights grow with cam.p, so buildings, hedges and hoops rise out of the map as the camera moves.
+const CAM = { tilt: 51 * Math.PI / 180, dist: 1700, zoom: 1.06, drop: 88, ms: 1300 };
+const cam = { p: 0, target: 0, raf: 0 };
+const stageEl = document.getElementById('stage');
+const canvas = document.getElementById('scene3d');
+const ctx = canvas.getContext('2d');
+
+// World (x, y on the map, z up) -> [x, y, scale] in stage units (1632 x 657)
+function project(x, y, z = 0, p = cam.p) {
+  const t = CAM.tilt * p, D = CAM.dist;
+  const dx = x - VB.x - VB.w / 2, dy = y - VB.y - VB.h / 2; z *= p;
+  const k = D / (D - dy * Math.sin(t) - z * Math.cos(t)) * (1 + (CAM.zoom - 1) * p);
+  return [VB.w / 2 + dx * k, VB.h / 2 + CAM.drop * p + (dy * Math.cos(t) - z * Math.sin(t)) * k, k];
+}
+
+// Position a lawn's overlay over the lawn, as seen from where the camera is heading.
+// In 3D its games go on a signboard (.games) standing behind the lawn's far edge, in the space above.
+function placeLawn(div, l) {
+  const p = cam.target, mx = l.x + l.w / 2;
+  const mid = project(mx, l.y + l.h / 2, 0, p), back = project(mx, l.y, 0, p), front = project(mx, l.y + l.h, 0, p);
+  const w = l.w * mid[2], left = mid[0] - w / 2, bw = Math.min(l.w, 330) * back[2];
+  Object.assign(div.style, {
+    left: (left / VB.w * 100) + '%', top: (back[1] / VB.h * 100) + '%',
+    width: (w / VB.w * 100) + '%', height: ((front[1] - back[1]) / VB.h * 100) + '%',
+  });
+  div.style.setProperty('--gx', ((back[0] - bw / 2 - left) / VB.w * 100) + 'cqw');
+  div.style.setProperty('--gw', (bw / VB.w * 100) + 'cqw');
+  div.dataset.room = (back[1] - 21 - 14) / VB.w; // height for the signboard, as a fraction of the stage width
+}
+const placeAll = () => LAWNS.forEach((l, i) => overlays.children[i] && placeLawn(overlays.children[i], l));
+
+function setView(on, instant = false) {
+  document.getElementById('btnView').textContent = on ? 'Top-down view' : '3D view';
+  const to = on ? 1 : 0;
+  if (cam.target === to) return;
+  cancelAnimationFrame(cam.raf);
+  const from = cam.p;
+  const show = p => { cam.p = p; stageEl.classList.toggle('in3d', p > 0); if (p > 0) draw3d(); };
+  // Lay the overlays out for where the camera will end up, then slide them there from where they are now.
+  const parts = [...overlays.querySelectorAll('.badge, .games, .status')];
+  const was = parts.map(e => e.getBoundingClientRect());
+  parts.forEach(e => e.getAnimations().forEach(a => a.cancel()));
+  cam.target = to;
+  stageEl.classList.toggle('boards', on);
+  placeAll(); fitAll();
+  if (instant || document.hidden) { show(to); return; }
+  parts.forEach((e, i) => {
+    const r = e.getBoundingClientRect();
+    e.animate([
+      { transformOrigin: '0 0', transform: `translate(${was[i].left - r.left}px, ${was[i].top - r.top}px) scale(${was[i].width / r.width})` },
+      { transformOrigin: '0 0', transform: 'none' },
+    ], { duration: CAM.ms, easing: 'cubic-bezier(.65,0,.35,1)' });
+  });
+  let t0;
+  const step = now => {
+    t0 ??= now;
+    const f = Math.min(1, (now - t0) / CAM.ms), e = f < .5 ? 4 * f ** 3 : 1 - (2 - 2 * f) ** 3 / 2;
+    show(f === 1 ? to : from + (to - from) * e);
+    if (f < 1) cam.raf = requestAnimationFrame(step);
+  };
+  cam.raf = requestAnimationFrame(step);
+}
+// Club boundary (same outline as the flat map, with its curve turned into short straight pieces)
+const BOUNDARY = [[18, 388], [628, 378], [628, 182], [1528, 178], [1532, 742], [170, 748]];
+for (let i = 1; i <= 8; i++) {
+  const t = i / 8, u = 1 - t, b = (a, c, d, e) => u*u*u*a + 3*u*u*t*c + 3*u*t*t*d + t*t*t*e;
+  BOUNDARY.push([b(170, 90, 40, 18), b(748, 700, 560, 430)]);
+}
+// Neighbours [x, y, width, depth]; the last few are only seen in 3D, beyond the edge of the flat map
+const HOUSES = [[40,40,160,150], [215,60,90,130], [60,205,235,160,'#b5806a','#456f52'], [365,200,245,140,'#b5806a','#456f52'], [465,20,135,120], [610,100,70,70,'#c08a68','#456f52'],
+  [860,0,300,145,'#a9bfe0','#8ea6c6'], [1320,70,65,70], [-190,20,150,120], [60,-190,200,120], [360,-200,170,130], [660,-180,190,110], [950,-210,170,120], [1240,-180,180,110], [1720,-60,170,120]];
+const CLUB = { x: 753, y: 638, w: 237, d: 94, wall: 30, ridge: 52 }; // clubhouse
+// maintenance sheds [x, y, width, depth, wall height, ridge height, roof colour, garage door on the end?]
+const SHEDS = [[1010,688,44,42,19,27,'#7f9478'], [1064,676,54,54,18,23,'#e4e5de'], [1150,654,68,60,20,27,'#b3aea4',true]];
+const TREES = [[1480,60,70], [1580,130,80], [1450,180,55], [1230,60,45], [720,120,45,'#85794a'], [1690,190,60], [1790,90,70], [320,-30,45],
+  [590,-60,50], [800,-90,50], [1170,-70,55], [1500,-120,70], [-60,-60,60], [-120,230,50], [900,-290,60], [300,-280,60], [1700,-260,80]];
+
+function draw3d() {
+  const r = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(stageEl.clientWidth * r), H = Math.round(stageEl.clientHeight * r);
+  if (!W) return;
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  const u = W / VB.w;
+  ctx.setTransform(u, 0, 0, u, 0, 0);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const css = getComputedStyle(document.body), v = n => css.getPropertyValue(n).trim();
+  const p = cam.p;
+
+  // --- drawing helpers ---
+  const shade = (hex, f) => { // f > 1 lighter, < 1 darker; fades in as the camera tilts
+    f = 1 + (f - 1) * p;
+    return `rgb(${[1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)))})`;
+  };
+  // colour a on the flat map, turning into colour b (from the street view photo) as the camera tilts
+  const mix = (a, b) => '#' + [1, 3, 5].map(i => {
+    const m = parseInt(a.slice(i, i + 2), 16), n = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(m + (n - m) * p).toString(16).padStart(2, '0');
+  }).join('');
+  const trace = pts => { ctx.beginPath(); for (const q of pts) ctx.lineTo(...project(...q).slice(0, 2)); };
+  const poly = (pts, fill) => { trace(pts); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  const line = (pts, col, w, close) => {
+    trace(pts); if (close) ctx.closePath();
+    ctx.strokeStyle = col; ctx.lineWidth = w * project(...pts[0])[2]; ctx.stroke();
+  };
+  const quad = (x, y, w, d, z = 0) => [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]];
+  const rect = (x, y, w, d, col) => poly(quad(x, y, w, d), col);
+  // soft shadow falling back and to the right: the outline of a base plus its shifted top
+  const shadow = (base, h) => {
+    const sx = h * .7 * p, sy = -h * .35 * p;
+    const pts = [...base, ...base.map(([x, y]) => [x + sx, y + sy])].map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = list => { const o = []; for (const q of list) {
+      while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (q[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (q[0] - o.at(-2)[0]) <= 0) o.pop();
+      o.push(q); } o.pop(); return o; };
+    poly([...half(pts), ...half(pts.reverse())], `rgba(20,35,20,${.2 * p})`);
+  };
+  // upright block on any four-sided base: far walls first, then near walls, then the top
+  const block = (base, h, col, top = 1.1, ends = true) => {
+    base.map((a, i) => [a, base[(i + 1) % base.length]]).filter(([a, b], i) => ends || (i % 2 === 0 && // hedge pieces: no end walls, and no far wall
+        (Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1]) || a[1] + b[1] > (base[0][1] + base[1][1] + base[2][1] + base[3][1]) / 2)))
+      .sort((m, n) => (m[0][1] + m[1][1]) - (n[0][1] + n[1][1]))
+      .forEach(([a, b]) => poly([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], h], [a[0], a[1], h]],
+        shade(col, Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]) ? .82 : .68)));
+    poly(base.map(([x, y]) => [x, y, h]), shade(col, top));
+  };
+  // building with a pitched roof; the ridge runs along its longer side
+  const house = (x, y, w, d, wall, ridge, wallCol, roofCol) => {
+    const X = x + w, Y = y + d, mx = x + w / 2, my = y + d / 2, o = 5 * p;
+    const right = X < VB.w / 2, sx = right ? X : x; // the end wall the camera can see
+    if (w >= d) {
+      poly([[x - o, y, wall], [X + o, y, wall], [X + o, my, ridge], [x - o, my, ridge]], shade(roofCol, .8));
+      if (X < VB.w / 2 || x > VB.w / 2) poly([[sx, y, 0], [sx, Y, 0], [sx, Y, wall], [sx, my, ridge], [sx, y, wall]], shade(wallCol, .8));
+      poly([[x, Y, 0], [X, Y, 0], [X, Y, wall], [x, Y, wall]], shade(wallCol, 1.02));
+      poly([[x - o, Y + o, wall - 2], [X + o, Y + o, wall - 2], [X + o, my, ridge], [x - o, my, ridge]], shade(roofCol, 1.08));
+    } else {
+      const slope = (e, f) => poly([[e, y, wall], [e, Y + o, wall], [mx, Y + o, ridge], [mx, y, ridge]], shade(roofCol, f));
+      slope(right ? x : X, right ? 1.12 : .82);
+      poly([[sx, y, 0], [sx, Y, 0], [sx, Y, wall], [sx, y, wall]], shade(wallCol, .8));
+      poly([[x, Y, 0], [X, Y, 0], [X, Y, wall], [mx, Y, ridge], [x, Y, wall]], shade(wallCol, 1.02));
+      slope(sx, right ? .82 : 1.12);
+    }
+  };
+
+  // --- ground, painted in order ---
+  rect(-1600, -1500, 4900, 2700, v('--land'));
+  rect(1545, 255, 500, 560, '#e7dcbd');
+  poly([[-10, 410], [30, 535], [68, 650], [118, 738], [200, 812], [120, 812], [45, 730], [-5, 610], [-30, 470], [-240, 130], [-200, 90]], '#6e7378');
+  rect(-1600, 812, 4900, 300, '#6e7378');
+  poly(BOUNDARY, v('--grounds'));
+  ctx.globalAlpha = 1 - p; line(BOUNDARY, v('--hedge'), 10, true); ctx.globalAlpha = 1; // the fence takes over from the outline
+  rect(160, 752, 1900, 200, '#7d838a');
+  rect(160, 752, 1900, 6, '#d9d4c3');
+  ctx.globalAlpha = p;
+  rect(120, 744, 1940, 40, v('--grounds')); // grass verge, footpath, kerb
+  rect(120, 757, 1940, 16, '#b9bab5');
+  rect(120, 783, 1940, 3, '#d5d5cf');
+  ctx.globalAlpha = 1;
+  rect(648, 638, 108, 94, '#e7e0cc');
+
+  const things = []; // everything that stands up: [front edge y, draw]; drawn far to near
+  const rovers = document.querySelectorAll('.rover-hoop');
+  LAWNS.forEach((l, li) => {
+    const P = mapper(l), white = 'rgba(255,255,255,.9)';
+    rect(l.x, l.y, l.w, l.h, v('--lawn-a'));
+    const down = l.south === 'down', a0 = down ? l.x : l.y, a1 = a0 + (down ? l.w : l.h);
+    for (let s = Math.floor(a0 / 60) * 60 + 30; s < a1; s += 60) {
+      const m = Math.max(s, a0), n = Math.min(s + 30, a1);
+      if (n > m) down ? rect(m, l.y, n - m, l.h, v('--lawn-b')) : rect(l.x, m, l.w, n - m, v('--lawn-b'));
+    }
+    line(quad(l.x + 8, l.y + 8, l.w - 16, l.h - 16), white, 3, true);
+
+    const HH = 27;
+    for (const [e, s, c, rover] of [[.25,.8,COL.blue], [.25,.2], [.75,.2], [.75,.8], [.5,.7,COL.red,1], [.5,.3]]) {
+      let [x1, y1] = P(e - .045, s), [x2, y2] = P(e + .045, s);
+      if (rover && rovers[li]) { // follow the easter egg animation, if it's running
+        const tr = getComputedStyle(rovers[li]).transform;
+        if (tr !== 'none') { const m = new DOMMatrix(tr); x1 += m.m41; x2 += m.m41; y1 += m.m42; y2 += m.m42; }
+      }
+      line([[x1, y1], [x1 + 19 * p, y1 - 9 * p], [x2 + 19 * p, y2 - 9 * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, 3);
+      things.push([Math.max(y1, y2), () => {
+        line([[x1, y1, 0], [x1, y1, HH], [x2, y2, HH], [x2, y2, 0]], '#fff', 4);
+        if (c) { line([[x1, y1, HH], [x2, y2, HH]], '#fff', 9); line([[x1, y1, HH], [x2, y2, HH]], c, 5.5); }
+      }]);
+    }
+    const [px, py] = P(.5, .5);
+    things.push([py, () => {
+      line([[px, py, 0], [px, py, 34]], '#fff', 6);
+      ['yellow', 'black', 'red', 'blue'].forEach((c, i) => line([[px, py, 10 + i * 6], [px, py, 14 + i * 6]], COL[c], 5 * p));
+    }]);
+    for (const [e, s, c] of [[0,1,COL.blue], [0,0,COL.red], [1,0,COL.black], [1,1,COL.yellow]]) {
+      let [x, y] = P(e, s);
+      x += x < l.x + l.w / 2 ? 10 : -10; y += y < l.y + l.h / 2 ? 10 : -10;
+      things.push([y, () => {
+        const [cx, cy, k] = project(x, y);
+        ctx.beginPath(); ctx.arc(cx, cy, 6.5 * k * (1 - .6 * p), 0, 7); ctx.fillStyle = c; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        line([[x, y, 0], [x, y, 38]], '#fff', 2.5 * p + .01);
+        poly([[x, y, 39], [x + 20 * p, y, 32], [x, y, 24]], c);
+      }]);
+    }
+  });
+
+  BOUNDARY.forEach((a, i) => {
+    const b = BOUNDARY[(i + 1) % BOUNDARY.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const road = Math.min(a[1], b[1]) > 735; // the run along the footpath
+    const half = 5 - 3 * p; // the flat map's thick outline narrows to a fence
+    const n = Math.ceil(len / (road ? 15 : 45)), nx = -(b[1] - a[1]) / len * half, ny = (b[0] - a[0]) / len * half;
+    for (let j = 0; j < n; j++) {
+      const at = f => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], q = at(j / n), w = at((j + 1) / n);
+      const mx = (q[0] + w[0]) / 2;
+      let col = '#a6c79a', h = 19, gate = false;
+      if (road) {
+        if (mx > CLUB.x - 4 && mx < CLUB.x + CLUB.w + 4) continue; // the clubhouse wall is the boundary here
+        if (mx > CLUB.x) col = '#84a57b';                       // newer panels east of the clubhouse
+        if (mx > 480 && mx < 660) col = '#c3cbd0';              // unpainted section
+        if (mx > 660 && mx < 688) { col = '#f6f6f2'; h = 16; gate = true; }
+      }
+      const base = [[q[0] + nx, q[1] + ny], [w[0] + nx, w[1] + ny], [w[0] - nx, w[1] - ny], [q[0] - nx, q[1] - ny]];
+      things.push([Math.max(q[1], w[1]), () => {
+        block(base, h, mix(v('--hedge'), col), 1.12, false);
+        const y = Math.max(base[0][1], base[2][1]);
+        if (road) for (let k = 0; k < 3; k++) { // corrugations / gate pickets
+          const x = q[0] + (w[0] - q[0]) * k / 3;
+          line([[x, y, 1], [x, y, h - 1]], `rgba(40,55,45,${(gate ? .3 : .16) * p})`, gate ? 1.6 : 1.2);
+        }
+      }]);
+    }
+  });  for (const [x, y, w, d, wall = '#e2ded3', roof = '#c9c4b7'] of HOUSES) {
+    shadow(quad(x, y, w, d), 45);
+    things.push([y + d, () => house(x, y, w, d, 28, 28 + Math.min(w, d) * .28, wall, mix('#d6d3c9', roof))]);
+  }
+  for (const [x, y, rad, leaf = '#7fa868'] of TREES) things.push([y, () => {
+    line([[x, y, 0], [x, y, rad * 1.1]], '#7b6248', 9 * p + .01);
+    const [cx, cy, k] = project(x, y, rad * 1.3), R = rad * k * (1 - .15 * p);
+    const g = ctx.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
+    const c = mix('#7fa868', leaf);
+    g.addColorStop(0, shade(c, 1.25)); g.addColorStop(1, shade(c, .8));
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fillStyle = g; ctx.fill();
+  }]);
+  for (const y of [330, 430, 530, 630]) things.push([y, () => { // conifers beyond the east fence
+    const x = 1590, [cx, cy, k] = project(x, y, 0), [lean, ty] = project(x, y, 72), tx = cx + (lean - cx) * .25, r = 13 * k * p;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(cx + r * 1.3, cy - r, cx + r * .7, cy);
+    ctx.lineTo(cx - r * .7, cy); ctx.quadraticCurveTo(cx - r * 1.3, cy - r, tx, ty);
+    const g = ctx.createLinearGradient(cx - r, 0, cx + r + .01, 0);
+    g.addColorStop(0, '#8fae5a'); g.addColorStop(1, '#4f7340'); ctx.fillStyle = g; ctx.fill();
+  }]);
+  // white shelters with green roofs, open on the side facing lawn 4
+  for (const [x, y, w, d, openEast] of [[600, 498, 44, 64, false], [128, 517, 42, 60, true]]) {
+    const X = x + w, Y = y + d, h = 27, o = 3 * p;
+    shadow(quad(x, y, w, d), h);
+    things.push([Y, () => {
+      block(quad(x, y, w, d), h, mix('#8a96a0', '#f4f4ef'));
+      if (openEast) {
+        ctx.globalAlpha = p;
+        poly([[X, y + 5, 1], [X, Y - 5, 1], [X, Y - 5, h - 4], [X, y + 5, h - 4]], '#75807a');
+        poly([[X, y + 5, 1], [X, Y - 5, 1], [X, Y - 5, 9], [X, y + 5, 9]], '#a58a66'); // bench
+        ctx.globalAlpha = 1;
+      }
+      const roof = mix('#8a96a0', '#3f6f55'), top = h + 5;
+      poly([[X + o, y - o, h], [X + o, Y + o, h], [X + o, Y + o, top], [X + o, y - o, top]], shade(roof, .7));
+      poly([[x - o, Y + o, h], [X + o, Y + o, h], [X + o, Y + o, top], [x - o, Y + o, top]], shade(roof, .82));
+      poly(quad(x - o, y - o, w + 2 * o, d + 2 * o, top), shade(roof, 1.12));
+    }]);
+  }
+  // only in 3D: green shed by the middle shelter, green box on the corner, white and blue tower in the distance
+  for (const [x, y, w, d, h, col, band] of [[612, 428, 32, 26, 13, '#7fa587'], [196, 752, 34, 16, 20, '#2f4a2c'], [262, -40, 46, 30, 74, '#f2f4f6', '#2f63b5']])
+    things.push([y + d, () => {
+      ctx.globalAlpha = p;
+      block(quad(x, y, w, d), h, col);
+      if (band) poly([[x, y + d, h - 10], [x + w, y + d, h - 10], [x + w, y + d, h], [x, y + d, h]], band);
+      ctx.globalAlpha = 1;
+    }]);
+
+  // clubhouse: low enough not to hide the lawns behind it
+  for (const [x, y, w, d, wall, ridge, roof, door] of SHEDS) {
+    shadow(quad(x, y, w, d), wall);
+    things.push([y + d, () => {
+      house(x, y, w, d, wall, ridge, '#f4f4ef', mix('#8a96a0', roof));
+      if (door) {
+        ctx.globalAlpha = p;
+        poly([[x, y + 9, 0], [x, y + d - 9, 0], [x, y + d - 9, 15], [x, y + 9, 15]], '#7d967a');
+        ctx.globalAlpha = 1;
+      }
+    }]);
+  }
+  const { x: cx0, y: cy0, w: cw, d: cd } = CLUB, cx1 = cx0 + cw, front = cy0 + cd;
+  shadow(quad(cx0, cy0, cw, cd), 34);
+  things.push([front, () => {
+    // white weatherboards, green gabled roof with white trim (from the street view photo)
+    house(cx0, cy0, cw, cd, CLUB.wall, CLUB.ridge, '#fbfbf7', '#2f5b46');
+    for (let z = 5; z < 28; z += 4) line([[cx0, front, z], [cx1, front, z]], `rgba(90,100,105,${.2 * p})`, .8);
+    // windows along the road side: [from, to] along the wall, sill height
+    for (const [f, g, z] of [[.12, .22, 7], [.50, .59, 9], [.65, .74, 8], [.83, .86, 11], [.91, .94, 11]]) {
+      const x1 = cx0 + cw * f, x2 = cx0 + cw * g;
+      poly([[x1 - 2, front, z - 2], [x2 + 2, front, z - 2], [x2 + 2, front, 25], [x1 - 2, front, 25]], '#d5d9d8');
+      poly([[x1, front, z], [x2, front, z], [x2, front, 23], [x1, front, 23]], '#6f8794');
+      if (g - f > .08) line([[(x1 + x2) / 2, front, z], [(x1 + x2) / 2, front, 23]], '#eef0ee', 1.6);
+    }
+    const trim = `rgba(250,250,246,${p})`;
+    line([[cx0 - 5, front + 5, 28], [cx1 + 5, front + 5, 28]], trim, 3);
+    for (const x of [cx0 - 5, cx1 + 5]) line([[x, cy0, CLUB.wall], [x, cy0 + cd / 2, CLUB.ridge], [x, front + 5, 28]], trim, 3);
+    // the name slides from the middle of the building onto the near roof slope
+    const tx = cx0 + cw / 2, slope = (CLUB.ridge - CLUB.wall) / (cd / 2), ty = cy0 + cd / 2 + 4 + 21 * p, z = CLUB.ridge - 25 * slope;
+    const o = project(tx, ty, z), ax = project(tx + 10, ty, z), dn = project(tx, ty + 10, z - 10 * slope * p);
+    ctx.save();
+    ctx.transform((ax[0] - o[0]) / 10, (ax[1] - o[1]) / 10, (dn[0] - o[0]) / 10, (dn[1] - o[1]) / 10, o[0], o[1]);
+    ctx.font = `700 27px ${css.fontFamily}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+    ctx.fillStyle = '#f4f1e8'; ctx.fillText('CLUBHOUSE', 0, 2);
+    ctx.restore();
+  }]);
+
+  things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+
+  // haze towards the horizon
+  const haze = ctx.createLinearGradient(0, 0, 0, 190);
+  haze.addColorStop(0, `rgba(214,230,240,${.75 * p})`); haze.addColorStop(1, 'rgba(214,230,240,0)');
+  ctx.fillStyle = haze; ctx.fillRect(0, 0, VB.w, 190);
+}
+
 // ----- Overlays (badge + game cards) -----
 const overlays = document.getElementById('overlays');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -644,6 +1001,7 @@ function render() {
   document.body.dataset.font = state.font;
   document.body.classList.toggle('one-line', state.oneLine);
   document.body.dataset.badge = state.badge;
+  document.body.style.setProperty('--board-a', state.boardOpacity + '%');
   document.getElementById('eventName').textContent = state.event || '';
   overlays.innerHTML = '';
   const shown = state.source === 'sheet' ? sheetLawns() : state.lawns;
@@ -653,10 +1011,7 @@ function render() {
     const active = closed ? [] : GAME_SETS.map((set, k) => ({ set, g: lawn.games[k] })).filter(x => hasGame(x.g));
     const div = document.createElement('div');
     div.className = 'lawn' + (l.south === 'right' ? ' landscape' : '') + (closed ? ' closed' : (active.length ? '' : ' idle'));
-    Object.assign(div.style, {
-      left: ((l.x - VB.x) / VB.w * 100) + '%', top: ((l.y - VB.y) / VB.h * 100) + '%',
-      width: (l.w / VB.w * 100) + '%', height: (l.h / VB.h * 100) + '%',
-    });
+    placeLawn(div, l);
     let html = `<div class="inner"><div class="badge">${l.id}</div>`;
     if (closed) html += `<div class="status">Closed</div>`;
     if (active.length) {
@@ -680,6 +1035,8 @@ function render() {
     overlays.appendChild(div);
   }
   fitAll();
+  if (cam.p > 0) draw3d(); // pick up theme changes
+  setView(state.view3d);
 }
 
 // Shrink a lawn's text until everything fits inside the lawn.
@@ -689,12 +1046,13 @@ function fitAll() {
     let s = 1;
     div.style.setProperty('--s', s);
     const cs = getComputedStyle(div);
-    const availH = div.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const board = stageEl.classList.contains('boards') && div.querySelector('.games'); // 3D: fit the signboard instead
+    const availH = board ? div.dataset.room * stageEl.clientWidth : div.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const names = [...div.querySelectorAll('.name')];
     names.forEach(n => n.style.setProperty('--n', 1));
     // too tall, or (when names may wrap) a single word too wide for its card.
     // In one-line mode long names are shrunk individually below, so only height matters here.
-    const overflows = () => inner.scrollHeight > availH + 0.5 ||
+    const overflows = () => (board ? board.offsetHeight : inner.scrollHeight) > availH + 0.5 ||
       (!state.oneLine && names.some(n => n.scrollWidth > n.clientWidth + 0.5));
     while (overflows() && s > 0.45) {
       s -= 0.04;
@@ -719,7 +1077,7 @@ function fitAll() {
 }
 let fitTimer;
 // re-fit whenever the map changes size (window resize, edit panel opening/closing or being dragged)
-new ResizeObserver(() => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 60); }).observe(document.getElementById('stage'));
+new ResizeObserver(() => { if (cam.p > 0) draw3d(); clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 60); }).observe(document.getElementById('stage'));
 
 // ----- Player list -----
 const parsePlayers = text => [...new Set(text.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
@@ -732,6 +1090,20 @@ function nameField(k, value) {
   return `<select data-k="${k}"><option value="">— choose player —</option>` +
     opts.map(p => `<option value="${esc(p)}"${p === value ? ' selected' : ''}>${esc(p)}</option>`).join('') +
     `</select>`;
+}
+
+// A player can't be in two games at once: grey out names already used in any other box.
+function markTaken() {
+  const where = {}; // name -> lawns it's on, one entry per box
+  for (const l of LAWNS) for (const g of state.lawns[l.id].games) for (const n of [g.a, g.b])
+    if (n) (where[n] ??= []).push(l.id);
+  for (const sel of document.querySelectorAll('#lawnForms select[data-k]')) for (const o of sel.options) {
+    if (!o.value) continue;
+    const own = o.value === sel.value; // never grey out this box's own choice
+    const taken = !own && where[o.value];
+    o.disabled = !!taken;
+    o.textContent = o.value + (taken ? ` – on lawn ${taken[0]}` : '');
+  }
 }
 
 // ----- Google Sheet source -----
@@ -908,7 +1280,7 @@ function buildEditor() {
         if (!k || gi == null) return;
         lawn.games[gi][k] = e.target.value;
       }
-      save(); render();
+      save(); render(); markTaken();
     });
     fs.addEventListener('click', e => {
       const btn = e.target.closest('button'); if (!btn) return;
@@ -921,10 +1293,14 @@ function buildEditor() {
     });
     wrap.appendChild(fs);
   }
+  markTaken();
   document.getElementById('inEvent').value = state.event;
   document.getElementById('selTheme').value = state.theme;
   document.getElementById('selFont').value = state.font;
   document.getElementById('chkOneLine').checked = state.oneLine;
+  document.getElementById('chk3d').checked = state.view3d;
+  document.getElementById('rngBoard').value = state.boardOpacity;
+  document.getElementById('boardPct').textContent = state.boardOpacity + '%';
   document.getElementById('selBadge').value = state.badge;
   document.querySelector(`#allocSeg input[value="${state.allocated ? 1 : 0}"]`).checked = true;
   document.getElementById('allocHint').textContent = state.allocated
@@ -941,6 +1317,18 @@ document.getElementById('selTheme').addEventListener('change', e => { state.them
 document.getElementById('selFont').addEventListener('change', e => { state.font = e.target.value; save(); render(); });
 document.getElementById('chkOneLine').addEventListener('change', e => { state.oneLine = e.target.checked; save(); render(); });
 document.getElementById('selBadge').addEventListener('change', e => { state.badge = e.target.value; save(); render(); });
+
+document.getElementById('rngBoard').addEventListener('input', e => {
+  state.boardOpacity = +e.target.value; save();
+  document.body.style.setProperty('--board-a', state.boardOpacity + '%');
+  document.getElementById('boardPct').textContent = state.boardOpacity + '%';
+});
+const toggle3d = () => {
+  state.view3d = !state.view3d; save(); setView(state.view3d);
+  document.getElementById('chk3d').checked = state.view3d;
+};
+document.getElementById('chk3d').addEventListener('change', toggle3d);
+document.getElementById('btnView').addEventListener('click', toggle3d);
 
 // ----- Easter egg: "swap hoops 3 & 5" -----
 // The rover hoop sets off towards hoop 3, thinks better of it, and goes home. Nothing is ever swapped.
@@ -962,7 +1350,11 @@ document.getElementById('chkSwapHoops').addEventListener('change', e => {
       { transform: at(0) },
     ], { duration: 1800, easing: 'ease-in-out' });
   });
+  let running = true;
+  const follow = () => { if (cam.p > 0) draw3d(); if (running) requestAnimationFrame(follow); };
+  follow(); // the 3D hoops copy the movement
   Promise.all(anims.map(a => a.finished)).finally(() => {
+    running = false;
     box.checked = false;
     box.disabled = false;
     document.getElementById('hoopError').showModal();
@@ -1056,9 +1448,11 @@ document.getElementById('btnFull').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 document.addEventListener('keydown', e => {
   if (document.getElementById('hoopError').open) return; // let Esc just close the error dialog
-  if (e.target.matches('input, select, textarea')) { if (e.key === 'Escape') toggleEditor(false); return; }
+  // ignore shortcuts while typing (tick boxes and sliders are fine)
+  if (e.target.matches('select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range])')) { if (e.key === 'Escape') toggleEditor(false); return; }
   if (e.key === 'e' || e.key === 'E') toggleEditor();
   if (e.key === 'f' || e.key === 'F') document.getElementById('btnFull').click();
+  if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey) toggle3d();
   if (e.key === 'Escape') toggleEditor(false);
 });
 
@@ -1081,7 +1475,7 @@ function tick() {
 }
 setInterval(tick, 10000); tick();
 
-drawLawns(); render(); buildEditor(); wake();
+drawLawns(); setView(state.view3d, true); render(); buildEditor(); wake();
 if (state.source === 'sheet' && state.sheet.url) loadSheet(); // fresh read on start-up
 </script>
 </body>
