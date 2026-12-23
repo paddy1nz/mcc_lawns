@@ -572,7 +572,7 @@ const blankGame = () => ({ a: '', b: '', note: '' });
 const blankLawn = () => ({ status: 'open', games: [blankGame(), blankGame()] });
 const blankLawns = () => Object.fromEntries(LAWNS.map(l => [l.id, blankLawn()]));
 const blankSheet = () => ({ url: '', round: '', rows: [], fetched: null, error: '' });
-const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', badge: 'large', oneLine: false, view3d: false, boardOpacity: 100,
+const blank = () => ({ event: '', allocated: true, theme: 'green', font: 'modern', badge: 'large', oneLine: false, view3d: true, boardOpacity: 100,
   source: 'manual', // 'manual' = games typed in the editor; 'sheet' = games read from a Google Sheet
   sheet: blankSheet(), players: [], lawns: blankLawns() });
 let state = load();
@@ -587,7 +587,7 @@ function load() {
     if (typeof s.theme === 'string') b.theme = s.theme;
     if (typeof s.font === 'string') b.font = s.font;
     b.oneLine = s.oneLine === true;
-    b.view3d = s.view3d === true;
+    b.view3d = s.view3d !== false; // 3D unless top-down was chosen
     if (s.boardOpacity >= 20 && s.boardOpacity <= 100) b.boardOpacity = +s.boardOpacity;
     if (['small', 'medium', 'large'].includes(s.badge)) b.badge = s.badge;
     b.source = s.source === 'sheet' ? 'sheet' : 'manual';
@@ -840,25 +840,32 @@ function draw3d() {
     }
     line(quad(l.x + 8, l.y + 8, l.w - 16, l.h - 16), white, 3, true);
 
-    const HH = 27;
+    // Hoops shaped like the club's Quadway hoops: tall narrow steel uprights, a slim crown bar and small feet
+    // (much bigger than true scale, or they'd be too small to see). They narrow from the flat map's symbol as they rise.
+    const HH = 43, ew = down ? l.w : l.h, half = (.045 * ew + (8.5 - .045 * ew) * p) / ew;
     for (const [e, s, c, rover] of [[.25,.8,COL.blue], [.25,.2], [.75,.2], [.75,.8], [.5,.7,COL.red,1], [.5,.3]]) {
-      let [x1, y1] = P(e - .045, s), [x2, y2] = P(e + .045, s);
+      let [x1, y1] = P(e - half, s), [x2, y2] = P(e + half, s);
       if (rover && rovers[li]) { // follow the easter egg animation, if it's running
         const tr = getComputedStyle(rovers[li]).transform;
         if (tr !== 'none') { const m = new DOMMatrix(tr); x1 += m.m41; x2 += m.m41; y1 += m.m42; y2 += m.m42; }
       }
-      line([[x1, y1], [x1 + 19 * p, y1 - 9 * p], [x2 + 19 * p, y2 - 9 * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, 3);
+      line([[x1, y1], [x1 + 30 * p, y1 - 14 * p], [x2 + 30 * p, y2 - 14 * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, 3);
       things.push([Math.max(y1, y2), () => {
-        const hoop = [[x1, y1, 0], [x1, y1, HH], [x2, y2, HH], [x2, y2, 0]];
-        line(hoop, mix(STEEL, '#7d868e'), 4.6);             // darker edge…
-        line(hoop, mix(STEEL, '#dde2e6'), 4 - 1.8 * p);     // …with a bright centre, so it reads as metal
-        if (c) { line([[x1, y1, HH], [x2, y2, HH]], STEEL, 9); line([[x1, y1, HH], [x2, y2, HH]], c, 5.5); }
+        const posts = [[x1, y1], [x2, y2]].sort((m, n) => m[1] - n[1]); // far one first
+        for (const [x, y] of posts) {
+          line([[x, y, 0], [x, y, 1]], '#f4f4f0', 6.5 * p + .01);                          // foot
+          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#7d868e'), 4.2);                      // darker edge…
+          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#dde2e6'), 4 - 2.2 * p);              // …bright centre, so it reads as metal
+        }
+        const crown = [[x1, y1, HH], [x2, y2, HH]];
+        line(crown, mix(STEEL, '#8d969d'), c ? 9 - 2 * p : 4 + 2.6 * p);
+        line(crown, c || mix(STEEL, '#fbfbf8'), c ? 5.5 - .3 * p : 4 + .6 * p);
       }]);
     }
     const [px, py] = P(.5, .5);
     things.push([py, () => {
-      line([[px, py, 0], [px, py, 34]], '#fff', 6);
-      ['yellow', 'black', 'red', 'blue'].forEach((c, i) => line([[px, py, 10 + i * 6], [px, py, 14 + i * 6]], COL[c], 5 * p));
+      line([[px, py, 0], [px, py, 52]], '#fff', 6);
+      ['yellow', 'black', 'red', 'blue'].forEach((c, i) => line([[px, py, 18 + i * 9], [px, py, 23 + i * 9]], COL[c], 5 * p));
     }]);
     for (const [e, s, c] of [[0,1,COL.blue], [0,0,COL.red], [1,0,COL.black], [1,1,COL.yellow]]) {
       let [x, y] = P(e, s);
@@ -1386,7 +1393,7 @@ document.getElementById('btnClearPlayers').onclick = () => {
 
 document.getElementById('btnClearAll').addEventListener('click', () => {
   if (!confirm('Clear all games from every lawn?')) return;
-  const ev = state.event, pl = state.players; state = blank(); state.event = ev; state.players = pl; save(); render(); buildEditor();
+  state.lawns = blankLawns(); save(); render(); buildEditor();
 });
 
 // ----- Backup / restore -----
