@@ -842,30 +842,32 @@ function draw3d() {
 
     // Hoops shaped like the club's Quadway hoops: tall narrow steel uprights, a slim crown bar and small feet
     // (much bigger than true scale, or they'd be too small to see). They narrow from the flat map's symbol as they rise.
-    const HH = 43, ew = down ? l.w : l.h, half = (.045 * ew + (8.5 - .045 * ew) * p) / ew;
+    const HS = .7; // hoop size in 3D: change this one number to make them bigger or smaller
+    const HH = 43 * HS, ew = down ? l.w : l.h, half = (.045 * ew + (8.5 * HS - .045 * ew) * p) / ew;
+    const thick = w => w * (1 - (1 - HS) * p); // line thickness shrinks to match
     for (const [e, s, c, rover] of [[.25,.8,COL.blue], [.25,.2], [.75,.2], [.75,.8], [.5,.7,COL.red,1], [.5,.3]]) {
       let [x1, y1] = P(e - half, s), [x2, y2] = P(e + half, s);
       if (rover && rovers[li]) { // follow the easter egg animation, if it's running
         const tr = getComputedStyle(rovers[li]).transform;
         if (tr !== 'none') { const m = new DOMMatrix(tr); x1 += m.m41; x2 += m.m41; y1 += m.m42; y2 += m.m42; }
       }
-      line([[x1, y1], [x1 + 30 * p, y1 - 14 * p], [x2 + 30 * p, y2 - 14 * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, 3);
+      line([[x1, y1], [x1 + 30 * HS * p, y1 - 14 * HS * p], [x2 + 30 * HS * p, y2 - 14 * HS * p], [x2, y2]], `rgba(20,35,20,${.25 * p})`, thick(3));
       things.push([Math.max(y1, y2), () => {
         const posts = [[x1, y1], [x2, y2]].sort((m, n) => m[1] - n[1]); // far one first
         for (const [x, y] of posts) {
-          line([[x, y, 0], [x, y, 1]], '#f4f4f0', 6.5 * p + .01);                          // foot
-          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#7d868e'), 4.2);                      // darker edge…
-          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#dde2e6'), 4 - 2.2 * p);              // …bright centre, so it reads as metal
+          line([[x, y, 0], [x, y, 1]], '#f4f4f0', thick(6.5 * p) + .01);                          // foot
+          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#7d868e'), thick(4.2));                      // darker edge…
+          line([[x, y, 0], [x, y, HH]], mix(STEEL, '#dde2e6'), thick(4 - 2.2 * p));              // …bright centre, so it reads as metal
         }
         const crown = [[x1, y1, HH], [x2, y2, HH]];
-        line(crown, mix(STEEL, '#8d969d'), c ? 9 - 2 * p : 4 + 2.6 * p);
-        line(crown, c || mix(STEEL, '#fbfbf8'), c ? 5.5 - .3 * p : 4 + .6 * p);
+        line(crown, mix(STEEL, '#8d969d'), thick(c ? 9 - 2 * p : 4 + 2.6 * p));
+        line(crown, c || mix(STEEL, '#fbfbf8'), thick(c ? 5.5 - .3 * p : 4 + .6 * p));
       }]);
     }
     const [px, py] = P(.5, .5);
     things.push([py, () => {
-      line([[px, py, 0], [px, py, 52]], '#fff', 6);
-      ['yellow', 'black', 'red', 'blue'].forEach((c, i) => line([[px, py, 18 + i * 9], [px, py, 23 + i * 9]], COL[c], 5 * p));
+      line([[px, py, 0], [px, py, 38]], '#fff', 6 - 1.2 * p);
+      ['yellow', 'black', 'red', 'blue'].forEach((c, i) => line([[px, py, 13 + i * 6.6], [px, py, 16.5 + i * 6.6]], COL[c], 4 * p));
     }]);
     for (const [e, s, c] of [[0,1,COL.blue], [0,0,COL.red], [1,0,COL.black], [1,1,COL.yellow]]) {
       let [x, y] = P(e, s);
